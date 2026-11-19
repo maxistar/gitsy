@@ -22,6 +22,12 @@ final class SshGitServerFixture implements AutoCloseable {
     private final Repository repository;
     private final Path hostKey;
     private SshServer server;
+    private String authorizedPublicKey;
+
+    void authorizePublicKey(String publicKey) {
+        String[] fields = publicKey.trim().split("\\s+");
+        authorizedPublicKey = fields[0] + " " + fields[1];
+    }
 
     SshGitServerFixture(Repository repository, Path directory) {
         this.repository = repository;
@@ -35,7 +41,8 @@ final class SshGitServerFixture implements AutoCloseable {
         SimpleGeneratorHostKeyProvider hostKeys = new SimpleGeneratorHostKeyProvider(hostKey);
         hostKeys.setAlgorithm("EC");
         server.setKeyPairProvider(hostKeys);
-        server.setPublickeyAuthenticator((username, key, session) -> true);
+        server.setPublickeyAuthenticator((username, key, session) -> authorizedPublicKey == null ||
+                authorizedPublicKey.equals(org.apache.sshd.common.config.keys.PublicKeyEntry.toString(key)));
         server.setCommandFactory((channel, command) -> new GitPackCommand(repository, command));
         server.start();
     }

@@ -14,6 +14,10 @@ public final class SshIdentityMaterialLoader {
     }
 
     public SshIdentityMaterial load() throws SshIdentityAccessException {
+        synchronized (SshIdentityStore.LOCK) { return loadSnapshot(); }
+    }
+
+    private SshIdentityMaterial loadSnapshot() throws SshIdentityAccessException {
         if (!identities.contains()) {
             throw new SshIdentityAccessException(SshIdentityAccessError.MISSING_IDENTITY);
         }

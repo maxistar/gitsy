@@ -22,6 +22,10 @@ public final class SshPrivateKeyGenerator {
     }
 
     public GeneratedKey generateAndStore(int keyType) throws Exception {
+        return generateAndStore(keyType, false);
+    }
+
+    public GeneratedKey generateAndStore(int keyType, boolean recovery) throws Exception {
         if (keyType != ED25519 && keyType != RSA) {
             throw new IllegalArgumentException("Unsupported SSH key type");
         }
@@ -43,7 +47,9 @@ public final class SshPrivateKeyGenerator {
             String publicLine = new String(publicKey.toByteArray(), StandardCharsets.UTF_8).trim();
             if (publicLine.isEmpty()) throw new IllegalStateException("Generated public key is empty");
 
-            SshIdentityMetadata metadata = importer.importKey(privateBytes, null, false);
+            SshIdentityMetadata metadata = recovery
+                    ? importer.recoverKey(privateBytes, null, false)
+                    : importer.importKey(privateBytes, null, false);
             return new GeneratedKey(metadata, publicLine);
         } finally {
             if (privateBytes != null) Arrays.fill(privateBytes, (byte) 0);

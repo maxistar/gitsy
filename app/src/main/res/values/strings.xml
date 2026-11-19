@@ -140,4 +140,6 @@
     <string name="scheduled_sync_failure_ssh">Synchronization needs SSH attention</string>
     <string name="scheduled_sync_failure_folder">Synchronization needs folder access</string>
     <string name="scheduled_sync_failure_attention">Synchronization needs attention</string>
+    <string name="ssh_key_recovery_title">Replace unavailable SSH identity?</string>
+    <string name="ssh_key_recovery_message">The existing SSH identity cannot be read. Continuing allows replacement without recovering the old key. Cancel to keep stored data. After replacement, register the new public key with your Git host; remove the old public key there if needed.</string>
 </resources>

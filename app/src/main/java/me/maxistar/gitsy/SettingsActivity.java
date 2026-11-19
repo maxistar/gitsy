@@ -19,7 +19,6 @@ import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.ProgressBar;
 import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -67,6 +66,63 @@ public final class SettingsActivity extends AppCompatActivity {
     private TextView scheduledNext;
     private TextView notificationGuidance;
     private boolean restoringScheduled;
+    private boolean recoveryConfirmed;
+    private boolean observingSsh;
+    private final Runnable sshOperationListener = () -> runOnUiThread(() -> {
+        if (observingSsh && !isFinishing() && !isDestroyed()) renderSshOperation();
+    });
+
+    @Override protected void onStart() {
+        super.onStart();
+        observingSsh = true;
+        SshKeyOperation.INSTANCE.observe(sshOperationListener);
+        renderSshOperation();
+    }
+
+    @Override protected void onStop() {
+        observingSsh = false;
+        SshKeyOperation.INSTANCE.remove(sshOperationListener);
+        super.onStop();
+    }
+
+    private void renderSshOperation() {
+        boolean busy = SshKeyOperation.INSTANCE.isRunning();
+        sshGenerate.setEnabled(!busy);
+        sshImport.setEnabled(!busy);
+        sshDelete.setEnabled(!busy);
+        if (busy) {
+            sshSummary.setText(R.string.ssh_key_generating);
+            sshShowPublic.setVisibility(View.GONE);
+            return;
+        }
+        renderSshIdentity();
+        if (SshKeyOperation.INSTANCE.consumeResult()) {
+            Toast.makeText(this, SshKeyOperation.INSTANCE.failed()
+                    ? R.string.ssh_key_error_generation : R.string.ssh_key_generate_success,
+                    Toast.LENGTH_LONG).show();
+            if (!SshKeyOperation.INSTANCE.failed()) showPublicKey();
+        }
+    }
+
+    private boolean needsSshRecovery() {
+        if (sshIdentities == null) return false;
+        try { sshIdentities.store.verifyReadable(); return false; }
+        catch (Exception error) { return true; }
+    }
+
+    private void withSshRecoveryConfirmation(Runnable action) {
+        if (SshKeyOperation.INSTANCE.isRunning()) return;
+        recoveryConfirmed = false;
+        if (!needsSshRecovery()) { action.run(); return; }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.ssh_key_recovery_title)
+                .setMessage(R.string.ssh_key_recovery_message)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.ssh_key_generate_continue, (dialog, which) -> {
+                    recoveryConfirmed = true;
+                    action.run();
+                }).show();
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -145,8 +201,8 @@ public final class SettingsActivity extends AppCompatActivity {
                 view -> openExternalUrl(GitsyPublicLinks.DOCUMENTATION));
         findViewById(R.id.settings_terms_row).setOnClickListener(
                 view -> openExternalUrl(GitsyPublicLinks.TERMS));
-        sshImport.setOnClickListener(view -> openSshKeyDocument());
-        sshGenerate.setOnClickListener(view -> confirmSshKeyGeneration());
+        sshImport.setOnClickListener(view -> withSshRecoveryConfirmation(this::openSshKeyDocument));
+        sshGenerate.setOnClickListener(view -> withSshRecoveryConfirmation(this::confirmSshKeyGeneration));
         sshShowPublic.setOnClickListener(view -> showPublicKey());
         sshDelete.setOnClickListener(view -> confirmDeleteSshKey());
         renderSshIdentity();
@@ -287,7 +343,9 @@ public final class SettingsActivity extends AppCompatActivity {
     private void importPendingKey(byte[] passphrase, boolean retain) {
         try {
             if (sshImporter == null || pendingPrivateKey == null) throw new IllegalStateException();
-            sshImporter.importKey(pendingPrivateKey, passphrase, retain);
+            if (recoveryConfirmed) sshImporter.recoverKey(pendingPrivateKey, passphrase, retain);
+            else sshImporter.importKey(pendingPrivateKey, passphrase, retain);
+            recoveryConfirmed = false;
             Toast.makeText(this, R.string.ssh_key_import_success, Toast.LENGTH_SHORT).show();
             renderSshIdentity();
         } catch (SshKeyImportException error) {
@@ -363,48 +421,17 @@ public final class SettingsActivity extends AppCompatActivity {
                 .show();
     }
 
-    private void generateSshKey(int keyType) {
+    void generateSshKey(int keyType) {
         if (sshImporter == null) {
             Toast.makeText(this, R.string.ssh_key_error_storage, Toast.LENGTH_LONG).show();
             return;
         }
-        ProgressBar progress = new ProgressBar(this);
-        int padding = (int) (24 * getResources().getDisplayMetrics().density);
-        progress.setPadding(padding, padding, padding, padding);
-        AlertDialog progressDialog = new AlertDialog.Builder(this)
-                .setTitle(R.string.ssh_key_generating)
-                .setView(progress)
-                .setCancelable(false)
-                .show();
-        Thread worker = new Thread(() -> {
-            SshPrivateKeyGenerator.GeneratedKey generated = null;
-            Exception failure = null;
-            try {
-                generated = new SshPrivateKeyGenerator(new SshPrivateKeyParser(), sshImporter)
-                        .generateAndStore(keyType);
-            } catch (Exception error) {
-                failure = error;
-            }
-            SshPrivateKeyGenerator.GeneratedKey result = generated;
-            Exception error = failure;
-            runOnUiThread(() -> {
-                progressDialog.dismiss();
-                if (isFinishing() || isDestroyed()) return;
-                if (error != null || result == null) {
-                    Toast.makeText(this, R.string.ssh_key_error_generation,
-                            Toast.LENGTH_LONG).show();
-                    renderSshIdentity();
-                    return;
-                }
-                configuredPublicKey = result.getPublicKey();
-                renderSshIdentity();
-                sshShowPublic.setVisibility(View.VISIBLE);
-                Toast.makeText(this, R.string.ssh_key_generate_success,
-                        Toast.LENGTH_LONG).show();
-                showPublicKey();
-            });
-        }, "gitsy-ssh-key-generation");
-        worker.start();
+        // Capture only app-backed services and immutable arguments, never this Activity.
+        SshIdentityImporter importer = sshImporter;
+        boolean recovery = recoveryConfirmed;
+        recoveryConfirmed = false;
+        SshKeyOperation.INSTANCE.start(() -> new SshPrivateKeyGenerator(
+                new SshPrivateKeyParser(), importer).generateAndStore(keyType, recovery));
     }
 
     private void showPublicKey() {

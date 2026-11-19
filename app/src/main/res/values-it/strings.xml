@@ -107,4 +107,6 @@
     <string name="scheduled_sync_failure_ssh">La sincronizzazione richiede attenzione SSH</string>
     <string name="scheduled_sync_failure_folder">La sincronizzazione richiede l’accesso alla cartella</string>
     <string name="scheduled_sync_failure_attention">La sincronizzazione richiede attenzione</string>
+    <string name="ssh_key_recovery_title">Sostituire l’identità SSH non disponibile?</string>
+    <string name="ssh_key_recovery_message">Impossibile leggere l’identità SSH esistente. Continuando ne autorizzi la sostituzione senza recuperare la vecchia chiave. Annulla per conservare i dati. Registra poi la nuova chiave pubblica sul tuo host Git e rimuovi quella vecchia se necessario.</string>
 </resources>

@@ -109,4 +109,6 @@
     <string name="scheduled_sync_failure_ssh">Для синхронизации требуется действие с SSH</string>
     <string name="scheduled_sync_failure_folder">Для синхронизации нужен доступ к папке</string>
     <string name="scheduled_sync_failure_attention">Синхронизация требует внимания</string>
+    <string name="ssh_key_recovery_title">Заменить недоступный SSH-ключ?</string>
+    <string name="ssh_key_recovery_message">Не удалось прочитать существующий SSH-ключ. Продолжение разрешает его замену без восстановления старого ключа. Отмена сохранит данные. После замены добавьте новый публичный ключ на Git-хостинг; при необходимости удалите там старый.</string>
 </resources>

@@ -107,4 +107,6 @@
     <string name="scheduled_sync_failure_ssh">Die Synchronisierung benötigt SSH-Eingabe</string>
     <string name="scheduled_sync_failure_folder">Die Synchronisierung benötigt Ordnerzugriff</string>
     <string name="scheduled_sync_failure_attention">Die Synchronisierung benötigt Aufmerksamkeit</string>
+    <string name="ssh_key_recovery_title">Nicht verfügbare SSH-Identität ersetzen?</string>
+    <string name="ssh_key_recovery_message">Die vorhandene SSH-Identität kann nicht gelesen werden. Fortfahren erlaubt den Ersatz ohne Wiederherstellung des alten Schlüssels. Abbrechen behält die Daten. Hinterlegen Sie danach den neuen öffentlichen Schlüssel beim Git-Host und entfernen Sie dort bei Bedarf den alten.</string>
 </resources>
