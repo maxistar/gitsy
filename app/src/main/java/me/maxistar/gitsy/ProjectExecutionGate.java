@@ -11,6 +11,7 @@ final class ProjectExecutionGate {
     boolean tryAcquire(String projectId) { return active.add(projectId); }
     void release(String projectId) { active.remove(projectId); }
     boolean isActive(String projectId) { return active.contains(projectId); }
+    boolean hasActiveOperations() { return !active.isEmpty(); }
 
     <T> T runIfAvailable(String projectId, T unavailable, Operation<T> operation) throws Exception {
         if (!tryAcquire(projectId)) return unavailable;

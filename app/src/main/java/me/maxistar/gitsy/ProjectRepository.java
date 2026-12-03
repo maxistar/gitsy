@@ -8,7 +8,7 @@ import java.util.List;
 public class ProjectRepository {
     private static ProjectRepository instance;
 
-    public static ProjectRepository getInstance() {
+    public static synchronized ProjectRepository getInstance() {
         if (instance == null) {
             instance = new ProjectRepository();
         }
@@ -23,17 +23,20 @@ public class ProjectRepository {
     }
 
     public synchronized List<ProjectModel> loadProjects(Context context) {
+        // Refresh from disk only when it cannot replace models owned by a running operation.
+        if (loaded && ServiceLocator.getInstance().getProjectExecutionGate().hasActiveOperations())
+            return new ArrayList<>(projects);
         projects = FileUtils.loadProjects(context);
         loaded = true;
-        return projects;
+        return new ArrayList<>(projects);
     }
 
     public synchronized List<ProjectModel> ensureProjectsLoaded(Context context) {
-        return loaded ? projects : loadProjects(context);
+        return loaded ? new ArrayList<>(projects) : loadProjects(context);
     }
 
     public synchronized List<ProjectModel> getProjects() {
-        return projects;
+        return new ArrayList<>(projects);
     }
 
     public synchronized void addProject(Context context, ProjectModel project) {
@@ -41,14 +44,22 @@ public class ProjectRepository {
         saveProjects(context);
     }
 
-    public synchronized void setProject(Context context, ProjectModel projectModel, int position) {
-        projects.set(position, projectModel);
-        saveProjects(context);
+    public synchronized boolean setProject(Context context, ProjectModel projectModel, int position) {
+        if (position < 0 || position >= projects.size()) return false;
+        String id = projects.get(position).getFolderName();
+        ProjectExecutionGate gate = ServiceLocator.getInstance().getProjectExecutionGate();
+        if (!gate.tryAcquire(id)) return false;
+        try { projects.set(position, projectModel); saveProjects(context); return true; }
+        finally { gate.release(id); }
     }
 
-    public synchronized void deleteProject(Context context, int position) {
-        projects.remove(position);
-        saveProjects(context);
+    public synchronized boolean deleteProject(Context context, int position) {
+        if (position < 0 || position >= projects.size()) return false;
+        String id = projects.get(position).getFolderName();
+        ProjectExecutionGate gate = ServiceLocator.getInstance().getProjectExecutionGate();
+        if (!gate.tryAcquire(id)) return false;
+        try { projects.remove(position); saveProjects(context); return true; }
+        finally { gate.release(id); }
     }
 
     public synchronized void saveProjects(Context context) {

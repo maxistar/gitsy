@@ -37,6 +37,7 @@ public class MainActivity extends AppCompatActivity implements
     private RecyclerView recyclerView;
     private ProjectAdapter adapter;
     private View emptyView;
+    static final String WIDGET_DETAILS = "widget_details_only";
     private StartupSyncSession startupSyncSession;
     private SharedPreferencesStartupSyncSettings startupSettingsRepository;
     private SshOperationAttentionEvent displayedSshAttention;
@@ -116,7 +117,7 @@ public class MainActivity extends AppCompatActivity implements
         startupSyncSession = ServiceLocator.getInstance().getStartupSyncSession();
         startupSettingsRepository = new SharedPreferencesStartupSyncSettings(getApplicationContext());
         viewModel.getProjectsLoaded().observe(this, loaded -> {
-            if (!Boolean.TRUE.equals(loaded)) return;
+            if (!Boolean.TRUE.equals(loaded) || getIntent().getBooleanExtra(WIDGET_DETAILS, false)) return;
             List<ProjectModel> loadedProjects = viewModel.getProjects().getValue();
             handleStartupDecision(startupSyncSession.evaluate(
                     true,

@@ -22,6 +22,7 @@ final class SshGitServerFixture implements AutoCloseable {
     private final Repository repository;
     private final Path hostKey;
     private SshServer server;
+    private int requestedPort;
     private String authorizedPublicKey;
 
     void authorizePublicKey(String publicKey) {
@@ -37,7 +38,7 @@ final class SshGitServerFixture implements AutoCloseable {
     void start() throws IOException {
         server = SshServer.setUpDefaultServer();
         server.setHost("127.0.0.1");
-        server.setPort(0);
+        server.setPort(requestedPort);
         SimpleGeneratorHostKeyProvider hostKeys = new SimpleGeneratorHostKeyProvider(hostKey);
         hostKeys.setAlgorithm("EC");
         server.setKeyPairProvider(hostKeys);
@@ -52,6 +53,7 @@ final class SshGitServerFixture implements AutoCloseable {
     }
 
     void rotateHostKey() throws IOException {
+        requestedPort = port();
         close();
         Files.deleteIfExists(hostKey);
         start();

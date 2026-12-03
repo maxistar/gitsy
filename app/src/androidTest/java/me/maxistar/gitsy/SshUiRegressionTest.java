@@ -40,6 +40,11 @@ public class SshUiRegressionTest {
 
     @Before public void setUp() {
         context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        // A previous test may have just requested a non-blocking service shutdown.
+        long deadline = android.os.SystemClock.elapsedRealtime() + 10000;
+        while (ServiceLocator.getInstance().getProjectExecutionGate().hasActiveOperations()
+                && android.os.SystemClock.elapsedRealtime() < deadline) android.os.SystemClock.sleep(25);
+        org.junit.Assert.assertFalse(ServiceLocator.getInstance().getProjectExecutionGate().hasActiveOperations());
         context.deleteFile("projects.json");
         new SharedPreferencesStartupSyncSettings(context).save(new StartupSyncSettings(
                 StartupSyncMode.NEVER, StartupSyncInterval.ONE_HOUR));

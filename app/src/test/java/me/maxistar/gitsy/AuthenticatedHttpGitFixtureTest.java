@@ -80,6 +80,43 @@ public class AuthenticatedHttpGitFixtureTest {
         }
     }
 
+    @Test public void widgetBatchReportsAuthenticationAttentionThenSuccessfulRecovery() throws Exception {
+        File origin = temporaryFolder.newFolder("widget-origin");
+        try (Git git = Git.init().setDirectory(origin).call()) {
+            java.nio.file.Files.write(new File(origin, "note.md").toPath(), "widget".getBytes(StandardCharsets.UTF_8));
+            git.add().addFilepattern(".").call();
+            git.commit().setMessage("seed").setAuthor("Test", "test@example.invalid").call();
+        }
+        Server server = authenticatedServer(origin); server.start();
+        try {
+            int port = ((ServerConnector) server.getConnectors()[0]).getLocalPort();
+            ProjectModel project = new ProjectModel("http://127.0.0.1:" + port + "/repo.git", USER, "wrong-token", "unused");
+            project.folderName = "widget-http";
+            File files = temporaryFolder.newFolder("widget-files");
+            WidgetSyncBatchTest.Memory memory = new WidgetSyncBatchTest.Memory();
+            WidgetSyncStore store = new WidgetSyncStore(memory, "test");
+            WidgetSyncBatch batch = new WidgetSyncBatch(store, new ProjectExecutionGate(), new WidgetSyncBatch.Projects() {
+                public java.util.List<String> load() { return java.util.Collections.singletonList(project.folderName); }
+                public ProjectModel find(String id) { return project; }
+            }, current -> {
+                Exception failure = null;
+                try { new GitService(5).cloneRepositoryInRoot(files, current, httpsAuthenticationFactory()); }
+                catch (Exception error) { failure = error; }
+                return WidgetProjectOutcome.from(current, failure);
+            });
+            batch.run(store.begin(1), () -> true, () -> false, () -> {});
+            assertEquals(WidgetSyncState.Status.ATTENTION, store.read().status);
+            assertEquals("authentication", store.read().items.get(0).reason);
+            assertEquals(0, store.read().lastSuccess);
+            assertFalse(memory.json.contains("wrong-token"));
+            project.useHttpsAuthentication(USER, TOKEN);
+            batch.run(store.begin(2), () -> true, () -> false, () -> {});
+            assertEquals(WidgetSyncState.Status.SUCCESS, store.read().status);
+            assertTrue(new File(files, project.folderName + "/.git").isDirectory());
+            assertFalse(memory.json.contains(TOKEN));
+        } finally { server.stop(); server.join(); }
+    }
+
     private static Server authenticatedServer(File origin) throws java.io.IOException {
         Server server = new Server(0);
         ServletContextHandler context = new ServletContextHandler(server, "/");

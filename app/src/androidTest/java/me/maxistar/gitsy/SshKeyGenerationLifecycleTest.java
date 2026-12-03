@@ -59,7 +59,7 @@ public class SshKeyGenerationLifecycleTest {
             release.countDown();
             assertTrue(finished.await(15, TimeUnit.SECONDS));
             InstrumentationRegistry.getInstrumentation().waitForIdleSync();
-            onView(withText(R.string.ssh_key_copy_public)).perform(click());
+            copyPublicKeyWhenRendered();
             byte[] privateKey = identities.loadPrivateKey();
             com.jcraft.jsch.KeyPair pair = com.jcraft.jsch.KeyPair.load(new com.jcraft.jsch.JSch(), privateKey, null);
             java.io.ByteArrayOutputStream publicKey = new java.io.ByteArrayOutputStream();
@@ -93,7 +93,7 @@ public class SshKeyGenerationLifecycleTest {
             assertTrue(done.await(20, TimeUnit.SECONDS));
             String fingerprint = identities.metadata().getFingerprint();
             try (ActivityScenario<SettingsActivity> scenario = ActivityScenario.launch(SettingsActivity.class)) {
-                onView(withText(R.string.ssh_key_copy_public)).perform(click());
+                copyPublicKeyWhenRendered();
                 scenario.recreate();
                 assertEquals(fingerprint, identities.metadata().getFingerprint());
                 onView(withId(R.id.settings_ssh_generate)).perform(scrollTo()).check(matches(isEnabled()));
@@ -124,11 +124,23 @@ public class SshKeyGenerationLifecycleTest {
                 onView(withText(R.string.ssh_key_algorithm_ed25519)).perform(click());
                 assertTrue(done.await(15, TimeUnit.SECONDS));
                 InstrumentationRegistry.getInstrumentation().waitForIdleSync();
-                onView(withText(R.string.ssh_key_copy_public)).perform(click());
+                copyPublicKeyWhenRendered();
                 assertEquals("Ed25519", identities.metadata().getAlgorithm());
                 byte[] key = identities.loadPrivateKey();
                 try { assertTrue(key.length > 0); } finally { java.util.Arrays.fill(key, (byte) 0); }
             } finally { SshKeyOperation.INSTANCE.remove(observer); }
         }
     }
+    private void copyPublicKeyWhenRendered() {
+        long deadline = android.os.SystemClock.elapsedRealtime() + 5000;
+        while (true) {
+            try {
+                onView(withText(R.string.ssh_key_copy_public)).perform(click()); return;
+            } catch (androidx.test.espresso.NoMatchingViewException pendingRender) {
+                if (android.os.SystemClock.elapsedRealtime() >= deadline) throw pendingRender;
+                android.os.SystemClock.sleep(25);
+            }
+        }
+    }
+
 }

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="8dp" android:background="@drawable/widget_sync_background">
+    <Button android:id="@+id/widget_sync_action" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:minHeight="48dp" android:textAllCaps="false"
+        android:text="@string/widget_sync_action" android:textSize="14sp"
+        android:textColor="#FFFFFF" android:backgroundTint="#315779" />
+    <TextView android:id="@+id/widget_sync_status" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_weight="1" android:minHeight="48dp"
+        android:gravity="center_vertical" android:paddingStart="8dp" android:paddingEnd="8dp"
+        android:text="@string/widget_sync_never" android:textColor="#FFFFFF" android:textSize="13sp" />
+</LinearLayout>

@@ -13,6 +13,9 @@ import java.util.UUID;
 
 public class GitService {
     public static final String TAG = "GitSyDebug";
+    private final int networkTimeout;
+    public GitService() { this(0); }
+    GitService(int networkTimeout) { this.networkTimeout = networkTimeout; }
 
     public void cloneRepository(Context context, ProjectModel project) throws Exception {
         Log.d(TAG, "Start Clone Repo");
@@ -57,7 +60,7 @@ public class GitService {
                 ? authenticationFactory.create(project, operationId(project, "clone"))
                 : authenticationFactory.create(project, operationId(project, "clone"), ssh)) {
             try {
-                authentication.apply(Git.cloneRepository().setURI(uri).setDirectory(target)).call();
+                authentication.apply(Git.cloneRepository().setURI(uri).setDirectory(target).setTimeout(networkTimeout)).call();
             } catch (Exception error) {
                 authentication.rethrowHostFailure();
                 throw error;
@@ -79,7 +82,7 @@ public class GitService {
                 git.commit().setMessage("commit message").call();
             }
             try {
-                authentication.apply(git.pull().setRebase(false)).call();
+                authentication.apply(git.pull().setRebase(false).setTimeout(networkTimeout)).call();
             } catch (Exception error) {
                 authentication.rethrowHostFailure();
                 throw error;
@@ -91,7 +94,7 @@ public class GitService {
                 git.commit().setMessage("commit, fix conflicts").call();
             }
             try {
-                authentication.apply(git.push()).call();
+                authentication.apply(git.push().setTimeout(networkTimeout)).call();
             } catch (Exception error) {
                 authentication.rethrowHostFailure();
                 throw error;
@@ -111,7 +114,7 @@ public class GitService {
                 git.add().addFilepattern(".").setUpdate(true).call();
                 git.commit().setMessage("commit message").call();
             }
-            git.pull().setRebase(false)
+            git.pull().setRebase(false).setTimeout(networkTimeout)
                     .setCredentialsProvider(new UsernamePasswordCredentialsProvider(user, password)).call();
             status = git.status().call();
             if (hasChanges(status)) {
