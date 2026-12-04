@@ -46,6 +46,64 @@ public class MainActivity extends AppCompatActivity implements
     private final EventBus.EventListener<SshOperationAttentionEvent> sshAttentionListener =
             event -> runOnUiThread(() -> showSshAttention(event));
 
+    private View syncAllAction;
+    private android.animation.ObjectAnimator syncAllAnimator;
+    private boolean screenStarted;
+    private final EventBus.EventListener<ProjectWorkChangedEvent> workStateListener =
+            event -> runOnUiThread(() -> {
+                if (screenStarted && !isDestroyed()) { renderSyncAllAction(); invalidateOptionsMenu(); }
+            });
+    private final EventBus.EventListener<UpdateListEvent> projectUpdates = event -> runOnUiThread(() -> {
+        if (isDestroyed()) return;
+        viewModel.updateProjects();
+        viewModel.saveProjects(getApplicationContext());
+        adapter.notifyDataSetChanged();
+    });
+
+    @Override protected void onStart() {
+        super.onStart(); screenStarted = true;
+        EventBus.getInstance().subscribe(ProjectWorkChangedEvent.class, workStateListener);
+        renderSyncAllAction();
+    }
+
+    @Override protected void onStop() {
+        screenStarted = false;
+        EventBus.getInstance().unsubscribe(ProjectWorkChangedEvent.class, workStateListener);
+        stopSyncAllAnimation(); super.onStop();
+    }
+
+    private boolean syncAllBusy() {
+        return viewModel != null && (viewModel.workInProgress() || ProjectService.started
+                || WidgetSyncService.isActive()
+                || ServiceLocator.getInstance().getProjectExecutionGate().hasActiveOperations());
+    }
+
+    private void stopSyncAllAnimation() {
+        if (syncAllAnimator != null) { syncAllAnimator.cancel(); syncAllAnimator = null; }
+        if (syncAllAction != null) syncAllAction.setRotation(0f);
+    }
+
+    private void renderSyncAllAction() {
+        if (syncAllAction == null) return;
+        boolean busy = syncAllBusy();
+        syncAllAction.setEnabled(!busy);
+        syncAllAction.setAlpha(busy ? 0.65f : 1f);
+        syncAllAction.setContentDescription(getString(busy ? R.string.sync_all_running : R.string.SyncAll));
+        androidx.core.view.ViewCompat.setStateDescription(syncAllAction,
+                busy ? getString(R.string.sync_all_running) : null);
+        boolean animationsEnabled = android.os.Build.VERSION.SDK_INT >= 26
+                ? android.animation.ValueAnimator.areAnimatorsEnabled()
+                : android.provider.Settings.Global.getFloat(getContentResolver(),
+                        android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f;
+        if (!busy || !screenStarted || !animationsEnabled) { stopSyncAllAnimation(); return; }
+        if (syncAllAnimator != null && syncAllAnimator.isRunning()) return;
+        syncAllAnimator = android.animation.ObjectAnimator.ofFloat(syncAllAction, View.ROTATION, 0f, 360f);
+        syncAllAnimator.setDuration(800L);
+        syncAllAnimator.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+        syncAllAnimator.setInterpolator(new android.view.animation.LinearInterpolator());
+        syncAllAnimator.start();
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -128,22 +186,7 @@ public class MainActivity extends AppCompatActivity implements
         viewModel.loadProjects(getApplicationContext());
         registerForContextMenu(recyclerView);
 
-        Handler mainHandler = new Handler(Looper.getMainLooper());
-
-        EventBus.getInstance().subscribe(UpdateListEvent.class, new EventBus.EventListener<UpdateListEvent>() {
-            @Override
-            public void onEvent(UpdateListEvent event) {
-                mainHandler.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        System.out.println("Received event with message: " + event.getMessage());
-                        viewModel.updateProjects();
-                        viewModel.saveProjects(getApplicationContext());
-                        adapter.notifyDataSetChanged();
-                    }
-                });
-            }
-        });
+        EventBus.getInstance().subscribe(UpdateListEvent.class, projectUpdates);
         EventBus.getInstance().subscribe(SshOperationAttentionEvent.class, sshAttentionListener);
 
 
@@ -160,6 +203,8 @@ public class MainActivity extends AppCompatActivity implements
     }
 
     @Override protected void onDestroy() {
+        stopSyncAllAnimation();
+        EventBus.getInstance().unsubscribe(UpdateListEvent.class, projectUpdates);
         EventBus.getInstance().unsubscribe(SshOperationAttentionEvent.class, sshAttentionListener);
         super.onDestroy();
     }
@@ -339,7 +384,12 @@ public class MainActivity extends AppCompatActivity implements
     @SuppressLint("RestrictedApi")
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
+        stopSyncAllAnimation();
         getMenuInflater().inflate(R.menu.main_menu, menu);
+        syncAllAction = menu.findItem(R.id.menu_sync_all).getActionView();
+        syncAllAction.setOnClickListener(view -> syncAllRepos());
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(syncAllAction, getString(R.string.SyncAll));
+        renderSyncAllAction();
 
         if (menu instanceof MenuBuilder) {
             MenuBuilder m = (MenuBuilder) menu;
@@ -352,13 +402,14 @@ public class MainActivity extends AppCompatActivity implements
     @Override
     public boolean onPrepareOptionsMenu(Menu menu) {
         // check if the projects are in progress and block unsafe items
-        boolean blockMenu = !viewModel.workInProgress();
+        boolean blockMenu = !syncAllBusy();
 
         MenuItem addRepoMenu = menu.findItem(R.id.menu_add_repo);
         addRepoMenu.setEnabled(blockMenu);
 
         MenuItem syncAllMenu = menu.findItem(R.id.menu_sync_all);
         syncAllMenu.setEnabled(blockMenu);
+        renderSyncAllAction();
 
         return true;
     }
@@ -370,6 +421,7 @@ public class MainActivity extends AppCompatActivity implements
             addRepository();
         } else if (itemId == R.id.menu_sync_all) {
             syncAllRepos();
+            return true;
         } else if (itemId == R.id.menu_settings) {
             startActivity(new Intent(this, SettingsActivity.class));
             return true;
@@ -378,6 +430,7 @@ public class MainActivity extends AppCompatActivity implements
     }
 
     private void syncAllRepos() {
+        if (syncAllBusy()) return;
         viewModel.syncAllProjects(getApplicationContext());
         manualSyncNotificationPermission.runOrRequest(this,
                 visible -> startManualProjectService());

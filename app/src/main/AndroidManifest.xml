@@ -36,7 +36,10 @@
         <activity android:name=".WidgetSyncDetailsActivity" android:exported="false" />
         <service android:name=".WidgetSyncService" android:exported="false" android:foregroundServiceType="dataSync" />
         <receiver android:name=".SyncAllWidgetProvider" android:exported="false" android:label="@string/widget_sync_title">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_sync_all_info" />
         </receiver>
 

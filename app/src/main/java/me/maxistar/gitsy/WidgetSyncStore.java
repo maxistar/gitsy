@@ -16,9 +16,13 @@ final class WidgetSyncStore {
     private final Backend backend;
     private final String owner;
     private final Gson gson = new Gson();
-    WidgetSyncStore(Backend backend, String owner) { this.backend = backend; this.owner = owner; }
+    private final WidgetResultFeedback feedback;
+    WidgetSyncStore(Backend backend, String owner) { this(backend, owner, null); }
+    WidgetSyncStore(Backend backend, String owner, WidgetResultFeedback feedback) {
+        this.backend = backend; this.owner = owner; this.feedback = feedback;
+    }
     WidgetSyncStore(Context context) {
-        this(new Disk(new File(context.getNoBackupFilesDir(), "widget-sync.json")), PROCESS);
+        this(new Disk(new File(context.getNoBackupFilesDir(), "widget-sync.json")), PROCESS, WidgetToastFeedback.get(context));
     }
     WidgetSyncState read() {
         synchronized (LOCK) {
@@ -42,15 +46,20 @@ final class WidgetSyncStore {
             return value;
         }
     }
-    String begin(long now) {
+    String begin(long now) { return begin(now, null, false); }
+    String beginRendered(long now, String renderedRun) { return begin(now, renderedRun, true); }
+    private String begin(long now, String renderedRun, boolean validateRendered) {
         synchronized (LOCK) {
             WidgetSyncState old = read();
+            if (validateRendered && !WidgetActionPolicy.accepts(old, renderedRun)) return null;
             if (old.status == WidgetSyncState.Status.RUNNING) return null;
             WidgetSyncState next = new WidgetSyncState();
             next.lastSuccess = old.lastSuccess;
             next.runId = UUID.randomUUID().toString(); next.owner = owner;
             next.startedAt = now; next.status = WidgetSyncState.Status.RUNNING;
-            save(next); return next.runId;
+            save(next);
+            if (feedback != null) feedback.accepted(next.runId);
+            return next.runId;
         }
     }
     boolean isRunning(String runId) {
@@ -78,6 +87,7 @@ final class WidgetSyncStore {
             if (terminal == null) value.finish(now);
             else { value.status = terminal; value.finishedAt = now; }
             save(value);
+            if (feedback != null) feedback.completed(value);
         }
     }
     private boolean owns(WidgetSyncState value, String runId) {

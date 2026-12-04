@@ -8,8 +8,14 @@ final class ProjectExecutionGate {
 
     private final Set<String> active = ConcurrentHashMap.newKeySet();
 
-    boolean tryAcquire(String projectId) { return active.add(projectId); }
-    void release(String projectId) { active.remove(projectId); }
+    boolean tryAcquire(String projectId) {
+        boolean acquired = active.add(projectId);
+        if (acquired) EventBus.getInstance().post(new ProjectWorkChangedEvent());
+        return acquired;
+    }
+    void release(String projectId) {
+        if (active.remove(projectId)) EventBus.getInstance().post(new ProjectWorkChangedEvent());
+    }
     boolean isActive(String projectId) { return active.contains(projectId); }
     boolean hasActiveOperations() { return !active.isEmpty(); }
 

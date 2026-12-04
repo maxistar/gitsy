@@ -125,7 +125,7 @@ public class WidgetSyncAndroidTest {
     @Test public void widgetRemoteViewsHaveSeparateUsableActionsAndSafeStatus() {
         try (ActivityScenario<WidgetSyncDetailsActivity> activity = ActivityScenario.launch(WidgetSyncDetailsActivity.class)) {
             activity.onActivity(screen -> {
-                View widget = SyncAllWidgetProvider.views(context, store.read()).apply(screen, null);
+                View widget = SyncAllWidgetProvider.views(context, store.read()).apply(context, null);
                 screen.setContentView(widget);
                 assertTrue(widget.findViewById(R.id.widget_sync_action).hasOnClickListeners());
                 assertTrue(widget.findViewById(R.id.widget_sync_status).hasOnClickListeners());
@@ -143,7 +143,23 @@ public class WidgetSyncAndroidTest {
         try {
             assertTrue(manager.bindAppWidgetIdIfAllowed(first, provider));
             assertTrue(manager.bindAppWidgetIdIfAllowed(second, provider));
+            Bundle compact = new Bundle(), expanded = new Bundle();
+            compact.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 48);
+            compact.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 48);
+            compact.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 48);
+            compact.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 48);
+            expanded.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 320);
+            expanded.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 320);
+            expanded.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 240);
+            expanded.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 240);
+            if (Build.VERSION.SDK_INT >= 31) {
+                expanded.putParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES,
+                        new java.util.ArrayList<>(java.util.Arrays.asList(new android.util.SizeF(320, 240))));
+            }
+            manager.updateAppWidgetOptions(first, compact); manager.updateAppWidgetOptions(second, expanded);
             new SyncAllWidgetProvider().onUpdate(context, manager, new int[]{first, second});
+            assertEquals(48, manager.getAppWidgetOptions(first).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH));
+            assertEquals(320, manager.getAppWidgetOptions(second).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH));
             assertNotNull(manager.getAppWidgetInfo(first)); assertNotNull(manager.getAppWidgetInfo(second));
             assertEquals(WidgetSyncState.Status.NEVER, store.read().status);
             assertNotEquals(first, second);
@@ -174,7 +190,7 @@ public class WidgetSyncAndroidTest {
                     android.widget.FrameLayout container = new android.widget.FrameLayout(screen);
                     float density = context.getResources().getDisplayMetrics().density;
                     container.setPadding((int) (16 * density), (int) (120 * density), 0, 0);
-                    container.addView(widget, new android.widget.FrameLayout.LayoutParams((int) (220 * density), (int) (180 * density)));
+                    container.addView(widget, new android.widget.FrameLayout.LayoutParams((int) (220 * density), (int) (WidgetSyncPresentation.height(localized, state, 220) * density)));
                     screen.setContentView(container);
                 });
                 InstrumentationRegistry.getInstrumentation().waitForIdleSync();
@@ -197,6 +213,96 @@ public class WidgetSyncAndroidTest {
                         assertTrue(screenshot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output));
                     }
                     screenshot.recycle();
+                }
+            }
+        }
+    }
+
+    @Test public void staleClicksNeverRetryErrorsAndPendingIntentsAreDistinct() {
+        WidgetSyncState idle = store.read();
+        assertNotEquals(SyncAllWidgetProvider.syncIntent(context, 1, idle), SyncAllWidgetProvider.syncIntent(context, 2, idle));
+        assertNotEquals(SyncAllWidgetProvider.detailsIntent(context, 1), SyncAllWidgetProvider.detailsIntent(context, 2));
+        assertTrue(SyncAllWidgetProvider.requestRendered(context, idle.runId, () -> true,
+                command -> { throw new IllegalStateException("rejected"); }));
+        String failedRun = store.read().runId;
+        assertFalse(SyncAllWidgetProvider.requestRendered(context, idle.runId, () -> true, command -> fail("stale launch")));
+        assertFalse(SyncAllWidgetProvider.requestRendered(context, failedRun, () -> true, command -> fail("error retry")));
+        assertEquals(failedRun, store.read().runId);
+    }
+
+    @Test public void explicitRetryIsAvailableWithoutStartingOnOpen() throws Exception {
+        project("retry-project");
+        String id = store.begin(1); store.finish(id, WidgetSyncState.Status.OFFLINE, 2);
+        try (ActivityScenario<WidgetSyncDetailsActivity> details = ActivityScenario.launch(WidgetSyncDetailsActivity.class)) {
+            details.onActivity(screen -> {
+                assertEquals(id, store.read().runId);
+                View retry = screen.findViewById(R.id.widget_retry);
+                assertNotNull(retry); assertTrue(retry.isEnabled());
+            });
+            ProjectExecutionGate gate = ServiceLocator.getInstance().getProjectExecutionGate();
+            assertTrue(gate.tryAcquire("retry-project"));
+            try {
+                onView(withText(R.string.widget_retry)).perform(click());
+                awaitTerminal(); waitStopped();
+                assertNotEquals(id, store.read().runId);
+                assertEquals(WidgetSyncState.Status.PARTIAL, store.read().status);
+                assertEquals("busy", store.read().items.get(0).reason);
+            } finally { gate.release("retry-project"); }
+        }
+    }
+
+    @Test public void adaptiveStatesLocalesAndLargeFontHaveVisibleTargets() throws Exception {
+        for (String language : new String[]{"en", "ru", "de", "it"}) {
+            android.content.res.Configuration config = new android.content.res.Configuration(context.getResources().getConfiguration());
+            config.setLocale(new java.util.Locale(language)); config.fontScale = 1.5f;
+            Context localized = context.createConfigurationContext(config);
+            for (WidgetSyncState.Status status : new WidgetSyncState.Status[]{WidgetSyncState.Status.NEVER,
+                    WidgetSyncState.Status.RUNNING, WidgetSyncState.Status.SUCCESS, WidgetSyncState.Status.ATTENTION}) {
+                WidgetSyncState state = new WidgetSyncState(); state.status = status;
+                state.projectIds = java.util.Arrays.asList("a", "b", "c"); state.lastSuccess = System.currentTimeMillis();
+                state.items.add(new WidgetSyncState.Item("a", WidgetSyncState.Outcome.SUCCESS, "none"));
+                try (ActivityScenario<WidgetSyncDetailsActivity> activity = ActivityScenario.launch(WidgetSyncDetailsActivity.class)) {
+                    activity.onActivity(screen -> {
+                        try {
+                            java.lang.reflect.Field field = WidgetSyncDetailsActivity.class.getDeclaredField("handler");
+                            field.setAccessible(true); ((Handler) field.get(screen)).removeCallbacksAndMessages(null);
+                        } catch (ReflectiveOperationException error) { throw new AssertionError(error); }
+                        float density = localized.getResources().getDisplayMetrics().density;
+                        android.widget.LinearLayout column = new android.widget.LinearLayout(localized);
+                        column.setOrientation(android.widget.LinearLayout.VERTICAL);
+                        column.setPadding((int)(16*density), (int)(80*density), 0, 0);
+                        View compact = SyncAllWidgetProvider.viewsForSize(localized, state, 1, 48, 48).apply(localized, null);
+                        assertNull(compact.findViewById(R.id.widget_sync_status));
+                        assertEquals(status != WidgetSyncState.Status.RUNNING, compact.findViewById(R.id.widget_sync_action).isEnabled());
+                        assertEquals(status == WidgetSyncState.Status.RUNNING ? View.VISIBLE : View.GONE,
+                                compact.findViewById(R.id.widget_sync_progress).getVisibility());
+                        assertEquals(status == WidgetSyncState.Status.RUNNING || status == WidgetSyncState.Status.SUCCESS || status == WidgetSyncState.Status.ATTENTION ? View.VISIBLE : View.GONE,
+                                compact.findViewById(R.id.widget_sync_badge).getVisibility());
+                        column.addView(compact, new android.widget.LinearLayout.LayoutParams((int)(48*density), (int)(48*density)));
+                        float height = WidgetSyncPresentation.height(localized, state, 240);
+                        View expanded = SyncAllWidgetProvider.viewsForSize(localized, state, 2, 240, height).apply(localized, null);
+                        assertNotNull(expanded.findViewById(R.id.widget_sync_status));
+                        column.addView(expanded, new android.widget.LinearLayout.LayoutParams((int)(240*density), (int)Math.ceil(height*density)));
+                        screen.setContentView(column);
+                    });
+                    InstrumentationRegistry.getInstrumentation().waitForIdleSync(); SystemClock.sleep(400);
+                    activity.onActivity(screen -> {
+                        TextView text = screen.findViewById(R.id.widget_sync_status);
+                        assertTrue(text.getHeight() >= 48 * localized.getResources().getDisplayMetrics().density);
+                        assertTrue(language + " " + status + " actual=" + text.getLayout().getHeight() + " available=" + (text.getHeight() - text.getCompoundPaddingTop() - text.getCompoundPaddingBottom()) + " textSize=" + text.getTextSize(), text.getLayout().getHeight() <= text.getHeight() - text.getCompoundPaddingTop() - text.getCompoundPaddingBottom());
+                    });
+                    if (Build.VERSION.SDK_INT >= 29) {
+                        android.graphics.Bitmap screenshot = InstrumentationRegistry.getInstrumentation().getUiAutomation().takeScreenshot();
+                        ContentValues values = new ContentValues();
+                        values.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, "compact-" + language + "-" + status + ".png");
+                        values.put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/png");
+                        values.put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/GitSyCompactChecks");
+                        android.net.Uri uri = context.getContentResolver().insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+                        try (java.io.OutputStream output = context.getContentResolver().openOutputStream(uri)) {
+                            assertTrue(screenshot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output));
+                        }
+                        screenshot.recycle();
+                    }
                 }
             }
         }

@@ -4,9 +4,10 @@
     <item
         android:id="@+id/menu_sync_all"
         android:title="@string/SyncAll"
-        android:icon="@drawable/ic_sync"
+        android:icon="@drawable/ic_refresh_24"
+        app:actionLayout="@layout/action_sync_all"
         android:orderInCategory="0"
-        app:showAsAction="ifRoom"
+        app:showAsAction="always"
         app:iconTint="@color/colorIcon" />
 
     <item

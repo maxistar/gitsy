@@ -118,10 +118,10 @@
     <string name="widget_sync_success">Synchronisiert: %1$d Projekte</string>
     <string name="widget_sync_partial">Erfolgreich: %1$d von %2$d · Details</string>
     <string name="widget_sync_attention">Aktion nötig · Erfolgreich: %1$d von %2$d</string>
-    <string name="widget_sync_offline">Keine Verbindung · Zum Wiederholen tippen</string>
+    <string name="widget_sync_offline">Keine Verbindung. Widget-Details öffnen.</string>
     <string name="widget_sync_empty">Keine Projekte · Über Details einrichten</string>
-    <string name="widget_sync_start_failed">Start fehlgeschlagen · Erneut tippen</string>
-    <string name="widget_sync_interrupted">Unterbrochen · Erneut tippen</string>
+    <string name="widget_sync_start_failed">Start fehlgeschlagen. Widget-Details öffnen.</string>
+    <string name="widget_sync_interrupted">Synchronisierung unterbrochen. Widget-Details öffnen.</string>
     <string name="widget_sync_never">Bereit zur Synchronisierung</string>
     <string name="widget_sync_last_never">Noch kein erfolgreicher Widget-Lauf</string>
     <string name="widget_sync_last">Widget vollständig: %1$s</string>
@@ -138,4 +138,12 @@
     <string name="widget_sync_project">Projekt %1$d</string>
     <string name="widget_sync_edit">Projekt bearbeiten</string>
     <string name="widget_sync_open">Projekte öffnen</string>
+    <string name="sync_all_running">Projekte werden synchronisiert</string>
+    <string name="widget_retry">Synchronisierung wiederholen</string>
+    <string name="widget_result_success">Synchronisiert: %1$d Projekte</string>
+    <string name="widget_result_partial">Erfolgreich: %1$d von %2$d. Details prüfen.</string>
+    <string name="widget_result_offline">Keine Verbindung</string>
+    <string name="widget_result_empty">Keine Projekte eingerichtet</string>
+    <string name="widget_result_start_failed">Synchronisierung konnte nicht starten</string>
+    <string name="widget_result_interrupted">Synchronisierung unterbrochen</string>
 </resources>

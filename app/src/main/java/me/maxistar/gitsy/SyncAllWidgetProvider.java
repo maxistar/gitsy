@@ -10,16 +10,20 @@ import androidx.core.content.ContextCompat;
 public final class SyncAllWidgetProvider extends AppWidgetProvider {
     static final String SYNC = "me.maxistar.gitsy.WIDGET_SYNC_ALL";
     @Override public void onReceive(Context context, Intent intent) {
+        if (Intent.ACTION_LOCALE_CHANGED.equals(intent.getAction())) { updateAll(context); return; }
         if (!SYNC.equals(intent.getAction())) { super.onReceive(context, intent); return; }
-        request(context, () -> WidgetSyncService.connected(context), command ->
+        requestRendered(context, intent.getStringExtra(RENDERED_RUN), () -> WidgetSyncService.connected(context), command ->
                 ContextCompat.startForegroundService(context, command));
     }
     interface Launcher { void launch(Intent command); }
     static void request(Context context, java.util.function.BooleanSupplier connected, Launcher launcher) {
-        if (WidgetSyncService.isActive()) { updateAll(context); return; }
+        request(context, connected, launcher, null, false);
+    }
+    private static boolean request(Context context, java.util.function.BooleanSupplier connected, Launcher launcher, String renderedRun, boolean validateRendered) {
+        if (WidgetSyncService.isActive()) { updateAll(context); return false; }
         WidgetSyncStore store = new WidgetSyncStore(context);
-        String id = store.begin(System.currentTimeMillis());
-        if (id == null) { updateAll(context); return; }
+        String id = validateRendered ? store.beginRendered(System.currentTimeMillis(), renderedRun) : store.begin(System.currentTimeMillis());
+        if (id == null) { updateAll(context); return false; }
         try {
             // Offline requests never start a service and never alter project execution statuses.
             if (!connected.getAsBoolean()) {
@@ -33,32 +37,56 @@ public final class SyncAllWidgetProvider extends AppWidgetProvider {
             store.finish(id, WidgetSyncState.Status.START_FAILED, System.currentTimeMillis());
         }
         updateAll(context);
+        return true;
     }
-    static PendingIntent syncIntent(Context context) {
-        return PendingIntent.getBroadcast(context, 0, new Intent(context, SyncAllWidgetProvider.class)
-                .setAction(SYNC), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-    }
-    static PendingIntent detailsIntent(Context context) {
-        return PendingIntent.getActivity(context, 1, new Intent(context, WidgetSyncDetailsActivity.class),
+    static final String RENDERED_RUN = "rendered_run_id";
+    static PendingIntent syncIntent(Context context, int widgetId, WidgetSyncState state) {
+        Intent command = new Intent(context, SyncAllWidgetProvider.class).setAction(SYNC)
+                .setData(android.net.Uri.parse("gitsy-widget://sync/" + widgetId + "/" + state.runId))
+                .putExtra(RENDERED_RUN, state.runId);
+        return PendingIntent.getBroadcast(context, widgetId, command,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
+    static PendingIntent detailsIntent(Context context) { return detailsIntent(context, -1); }
+    static PendingIntent detailsIntent(Context context, int widgetId) {
+        return PendingIntent.getActivity(context, widgetId, new Intent(context, WidgetSyncDetailsActivity.class)
+                .setData(android.net.Uri.parse("gitsy-widget://details/" + widgetId)),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+    static boolean requestRendered(Context context, String renderedRun, java.util.function.BooleanSupplier connected, Launcher launcher) {
+        return request(context, connected, launcher, renderedRun, true);
+    }
     static RemoteViews views(Context context, WidgetSyncState state) {
-        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_sync_all);
-        views.setTextViewText(R.id.widget_sync_action, context.getString(state.status == WidgetSyncState.Status.RUNNING
-                ? R.string.widget_sync_running : R.string.widget_sync_action));
-        views.setTextViewText(R.id.widget_sync_status, WidgetSyncText.status(context, state) + "\n"
-                + WidgetSyncText.lastSuccess(context, state));
-        views.setContentDescription(R.id.widget_sync_action, context.getString(R.string.widget_sync_action));
-        views.setContentDescription(R.id.widget_sync_status, context.getString(R.string.widget_sync_details) + ": "
-                + WidgetSyncText.status(context, state) + ". " + WidgetSyncText.lastSuccess(context, state));
-        views.setOnClickPendingIntent(R.id.widget_sync_action, syncIntent(context));
-        views.setOnClickPendingIntent(R.id.widget_sync_status, detailsIntent(context));
-        return views;
+        return WidgetSyncPresentation.layout(context, state, -1, true);
+    }
+    static RemoteViews viewsForSize(Context context, WidgetSyncState state, int id, float width, float height) {
+        float needed = WidgetSyncPresentation.height(context, state, width);
+        return WidgetSyncPresentation.layout(context, state, id, WidgetActionPolicy.expanded(width, height, needed));
+    }
+    static RemoteViews responsiveViews(Context context, WidgetSyncState state, int id, Bundle options) {
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            java.util.ArrayList<android.util.SizeF> sizes = options.getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES);
+            if (sizes != null && !sizes.isEmpty()) {
+                java.util.Map<android.util.SizeF, RemoteViews> mapping = new java.util.LinkedHashMap<>();
+                mapping.put(new android.util.SizeF(48, 48), WidgetSyncPresentation.layout(context, state, id, false));
+                for (int width : new int[]{180, 240, 320, 420})
+                    mapping.put(new android.util.SizeF(width, WidgetSyncPresentation.height(context, state, width)),
+                            WidgetSyncPresentation.layout(context, state, id, true));
+                return new RemoteViews(mapping);
+            }
+        }
+        int minW = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 48);
+        int minH = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 48);
+        int maxW = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, minW);
+        int maxH = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, minH);
+        return new RemoteViews(viewsForSize(context, state, id, maxW, minH), viewsForSize(context, state, id, minW, maxH));
     }
     static void updateAll(Context context) {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         int[] ids = manager.getAppWidgetIds(new ComponentName(context, SyncAllWidgetProvider.class));
-        if (ids.length > 0) manager.updateAppWidget(ids, views(context, new WidgetSyncStore(context).read()));
+        if (ids.length == 0) return;
+        WidgetSyncState state = new WidgetSyncStore(context).read();
+        for (int id : ids) manager.updateAppWidget(id, responsiveViews(context, state, id, manager.getAppWidgetOptions(id)));
     }
     @Override public void onUpdate(Context context, AppWidgetManager manager, int[] ids) { updateAll(context); }
     @Override public void onAppWidgetOptionsChanged(Context context, AppWidgetManager manager, int id, Bundle options) { updateAll(context); }

@@ -151,10 +151,10 @@
     <string name="widget_sync_success">Synchronized: %1$d projects</string>
     <string name="widget_sync_partial">Succeeded: %1$d of %2$d · View details</string>
     <string name="widget_sync_attention">Action needed · Succeeded: %1$d of %2$d</string>
-    <string name="widget_sync_offline">No connection · Tap to retry</string>
+    <string name="widget_sync_offline">No connection. Open widget details.</string>
     <string name="widget_sync_empty">No projects · Open details to set up</string>
-    <string name="widget_sync_start_failed">Could not start · Tap to retry</string>
-    <string name="widget_sync_interrupted">Interrupted · Tap to retry</string>
+    <string name="widget_sync_start_failed">Could not start. Open widget details.</string>
+    <string name="widget_sync_interrupted">Synchronization interrupted. Open widget details.</string>
     <string name="widget_sync_never">Ready · Tap to synchronize</string>
     <string name="widget_sync_last_never">No successful widget run yet</string>
     <string name="widget_sync_last">Widget complete: %1$s</string>
@@ -171,4 +171,12 @@
     <string name="widget_sync_project">Project %1$d</string>
     <string name="widget_sync_edit">Edit project</string>
     <string name="widget_sync_open">Open projects</string>
+    <string name="sync_all_running">Synchronizing all projects</string>
+    <string name="widget_retry">Retry synchronization</string>
+    <string name="widget_result_success">Synchronized: %1$d projects</string>
+    <string name="widget_result_partial">Succeeded: %1$d of %2$d. Check details.</string>
+    <string name="widget_result_offline">No connection</string>
+    <string name="widget_result_empty">No projects configured</string>
+    <string name="widget_result_start_failed">Could not start synchronization</string>
+    <string name="widget_result_interrupted">Synchronization interrupted</string>
 </resources>

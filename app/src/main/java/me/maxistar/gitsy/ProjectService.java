@@ -72,6 +72,7 @@ public class ProjectService extends Service {
 
     private void performTaskAndUpdateNotification() {
         started = true;
+        EventBus.getInstance().post(new ProjectWorkChangedEvent());
         new Thread(() -> {
             try {
                 ProjectRepository repository = ProjectRepository.getInstance();
@@ -91,6 +92,7 @@ public class ProjectService extends Service {
                 stopSelf();
                 ServiceLocator.getInstance().getWakeLockService().releaseLock();
                 started = false;
+                EventBus.getInstance().post(new ProjectWorkChangedEvent());
             }
         }).start();
     }

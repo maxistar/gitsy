@@ -120,10 +120,10 @@
     <string name="widget_sync_success">Синхронизировано проектов: %1$d</string>
     <string name="widget_sync_partial">Успешно: %1$d из %2$d · Подробности</string>
     <string name="widget_sync_attention">Требуется действие · Успешно: %1$d из %2$d</string>
-    <string name="widget_sync_offline">Нет подключения · Нажмите для повтора</string>
+    <string name="widget_sync_offline">Нет соединения. Откройте подробности виджета.</string>
     <string name="widget_sync_empty">Нет проектов · Откройте настройки через подробности</string>
-    <string name="widget_sync_start_failed">Не удалось запустить · Повторите нажатие</string>
-    <string name="widget_sync_interrupted">Прервано · Нажмите для повтора</string>
+    <string name="widget_sync_start_failed">Не удалось запустить. Откройте подробности виджета.</string>
+    <string name="widget_sync_interrupted">Синхронизация прервана. Откройте подробности виджета.</string>
     <string name="widget_sync_never">Готово к синхронизации</string>
     <string name="widget_sync_last_never">Успешных запусков виджета ещё нет</string>
     <string name="widget_sync_last">Виджет: полный успех %1$s</string>
@@ -140,4 +140,12 @@
     <string name="widget_sync_project">Проект %1$d</string>
     <string name="widget_sync_edit">Изменить проект</string>
     <string name="widget_sync_open">Открыть проекты</string>
+    <string name="sync_all_running">Синхронизация проектов</string>
+    <string name="widget_retry">Повторить синхронизацию</string>
+    <string name="widget_result_success">Синхронизировано проектов: %1$d</string>
+    <string name="widget_result_partial">Успешно: %1$d из %2$d. См. подробности.</string>
+    <string name="widget_result_offline">Нет соединения</string>
+    <string name="widget_result_empty">Проекты не настроены</string>
+    <string name="widget_result_start_failed">Не удалось начать синхронизацию</string>
+    <string name="widget_result_interrupted">Синхронизация прервана</string>
 </resources>

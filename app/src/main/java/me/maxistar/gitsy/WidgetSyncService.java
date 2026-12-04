@@ -28,6 +28,7 @@ public final class WidgetSyncService extends Service {
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         if (worker != null) return START_NOT_STICKY;
         active = true;
+        EventBus.getInstance().post(new ProjectWorkChangedEvent());
         runId = intent == null ? null : intent.getStringExtra(RUN_ID);
         store = new WidgetSyncStore(this);
         try {
@@ -95,6 +96,7 @@ public final class WidgetSyncService extends Service {
     @Override public void onDestroy() {
         cancelled = true;
         active = false;
+        EventBus.getInstance().post(new ProjectWorkChangedEvent());
         main.removeCallbacks(timeout);
         if (worker != null) worker.interrupt();
         try {

@@ -59,6 +59,18 @@ public final class WidgetSyncDetailsActivity extends AppCompatActivity {
                 });
             }
         }
+        if (!repository.getProjects().isEmpty()) {
+            Button retry = new Button(this);
+            retry.setId(R.id.widget_retry);
+            retry.setText(R.string.widget_retry);
+            retry.setEnabled(state.status != WidgetSyncState.Status.RUNNING);
+            retry.setOnClickListener(v -> {
+                SyncAllWidgetProvider.request(this, () -> WidgetSyncService.connected(this),
+                        command -> androidx.core.content.ContextCompat.startForegroundService(this, command));
+                rendered = null; render();
+            });
+            content.addView(retry);
+        }
         button(content, R.string.widget_sync_open, () -> startActivity(new Intent(this, MainActivity.class)
                 .putExtra(MainActivity.WIDGET_DETAILS, true)));
         button(content, R.string.ssh_key_settings_action, () -> startActivity(new Intent(this, SettingsActivity.class)));
