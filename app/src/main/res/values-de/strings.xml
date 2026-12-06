@@ -102,7 +102,7 @@
     <string name="scheduled_sync_importing">Lokale Änderungen werden importiert…</string>
     <string name="scheduled_sync_synchronizing">Repository wird synchronisiert…</string>
     <string name="scheduled_sync_exporting">Synchronisierte Dateien werden exportiert…</string>
-    <string name="scheduled_sync_failure_transient">Synchronisierung fehlgeschlagen; morgen ist ein neuer Versuch möglich</string>
+    <string name="scheduled_sync_failure_transient">Vorübergehender Sync-Fehler. Tippen Sie auf „Alle synchronisieren“, um es jetzt erneut zu versuchen. Bei aktivierter täglicher Synchronisierung versucht GitSy es möglicherweise zum nächsten geplanten Zeitpunkt erneut.</string>
     <string name="scheduled_sync_failure_authentication">Für die Synchronisierung sind neue Zugangsdaten nötig</string>
     <string name="scheduled_sync_failure_ssh">Die Synchronisierung benötigt SSH-Eingabe</string>
     <string name="scheduled_sync_failure_folder">Die Synchronisierung benötigt Ordnerzugriff</string>
@@ -118,7 +118,7 @@
     <string name="widget_sync_success">Synchronisiert: %1$d Projekte</string>
     <string name="widget_sync_partial">Erfolgreich: %1$d von %2$d · Details</string>
     <string name="widget_sync_attention">Aktion nötig · Erfolgreich: %1$d von %2$d</string>
-    <string name="widget_sync_offline">Keine Verbindung. Widget-Details öffnen.</string>
+    <string name="widget_sync_offline">Keine Verbindung. Zum erneuten Versuch tippen.</string>
     <string name="widget_sync_empty">Keine Projekte · Über Details einrichten</string>
     <string name="widget_sync_start_failed">Start fehlgeschlagen. Widget-Details öffnen.</string>
     <string name="widget_sync_interrupted">Synchronisierung unterbrochen. Widget-Details öffnen.</string>

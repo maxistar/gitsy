@@ -17,6 +17,7 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
@@ -228,6 +229,39 @@ public class WidgetSyncAndroidTest {
         assertFalse(SyncAllWidgetProvider.requestRendered(context, idle.runId, () -> true, command -> fail("stale launch")));
         assertFalse(SyncAllWidgetProvider.requestRendered(context, failedRun, () -> true, command -> fail("error retry")));
         assertEquals(failedRun, store.read().runId);
+    }
+
+    @Test public void offlineWidgetActionRetriesExplicitlyAndRejectsStaleOrDuplicateRuns() {
+        ProjectModel p = project("offline-retry-project");
+        String first = store.begin(1);
+        store.projects(first, java.util.Collections.singletonList(p.folderName));
+        store.finish(first, WidgetSyncState.Status.OFFLINE, 2);
+
+        AtomicBoolean launched = new AtomicBoolean();
+        assertTrue(SyncAllWidgetProvider.requestRendered(context, first, () -> false,
+                command -> launched.set(true)));
+        assertFalse(launched.get());
+        WidgetSyncState stillOffline = store.read();
+        assertEquals(WidgetSyncState.Status.OFFLINE, stillOffline.status);
+        assertNotEquals(first, stillOffline.runId);
+        assertEquals(ProjectModel.STATUS_READY, p.getStatus());
+        assertFalse(SyncAllWidgetProvider.requestRendered(context, first, () -> true,
+                command -> fail("stale offline action must not launch")));
+
+        AtomicReference<Intent> command = new AtomicReference<>();
+        String offlineRun = stillOffline.runId;
+        assertTrue(SyncAllWidgetProvider.requestRendered(context, offlineRun, () -> true,
+                command::set));
+        assertNotNull(command.get());
+        String activeRun = store.read().runId;
+        assertEquals(WidgetSyncState.Status.RUNNING, store.read().status);
+        assertNotEquals(offlineRun, activeRun);
+        assertEquals(activeRun, command.get().getStringExtra(WidgetSyncService.RUN_ID));
+        assertFalse(SyncAllWidgetProvider.requestRendered(context, offlineRun, () -> true,
+                ignored -> fail("stale offline action must not start another run")));
+        assertFalse(SyncAllWidgetProvider.requestRendered(context, activeRun, () -> true,
+                ignored -> fail("duplicate run must not launch")));
+        store.finish(activeRun, WidgetSyncState.Status.INTERRUPTED, 3);
     }
 
     @Test public void explicitRetryIsAvailableWithoutStartingOnOpen() throws Exception {

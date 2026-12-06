@@ -104,7 +104,7 @@
     <string name="scheduled_sync_importing">Импорт локальных изменений…</string>
     <string name="scheduled_sync_synchronizing">Синхронизация репозитория…</string>
     <string name="scheduled_sync_exporting">Экспорт синхронизированных файлов…</string>
-    <string name="scheduled_sync_failure_transient">Синхронизация не удалась; новая попытка будет возможна завтра</string>
+    <string name="scheduled_sync_failure_transient">Временная ошибка синхронизации. Нажмите «Синхронизировать все», чтобы повторить сейчас. Если включена ежедневная синхронизация, GitSy может повторить попытку по следующему расписанию.</string>
     <string name="scheduled_sync_failure_authentication">Для синхронизации нужно обновить данные входа</string>
     <string name="scheduled_sync_failure_ssh">Для синхронизации требуется действие с SSH</string>
     <string name="scheduled_sync_failure_folder">Для синхронизации нужен доступ к папке</string>
@@ -120,7 +120,7 @@
     <string name="widget_sync_success">Синхронизировано проектов: %1$d</string>
     <string name="widget_sync_partial">Успешно: %1$d из %2$d · Подробности</string>
     <string name="widget_sync_attention">Требуется действие · Успешно: %1$d из %2$d</string>
-    <string name="widget_sync_offline">Нет соединения. Откройте подробности виджета.</string>
+    <string name="widget_sync_offline">Нет соединения. Нажмите, чтобы повторить.</string>
     <string name="widget_sync_empty">Нет проектов · Откройте настройки через подробности</string>
     <string name="widget_sync_start_failed">Не удалось запустить. Откройте подробности виджета.</string>
     <string name="widget_sync_interrupted">Синхронизация прервана. Откройте подробности виджета.</string>

@@ -9,8 +9,10 @@ public class CompactWidgetTest {
         WidgetSyncState state = new WidgetSyncState();
         for (WidgetSyncState.Status status : WidgetSyncState.Status.values()) {
             state.status = status;
-            WidgetActionPolicy.Action expected = status == WidgetSyncState.Status.RUNNING ? WidgetActionPolicy.Action.NONE
+            WidgetActionPolicy.Action expected = status == WidgetSyncState.Status.RUNNING
+                    ? WidgetActionPolicy.Action.NONE
                     : status == WidgetSyncState.Status.NEVER || status == WidgetSyncState.Status.SUCCESS
+                    || status == WidgetSyncState.Status.OFFLINE
                     ? WidgetActionPolicy.Action.SYNC : WidgetActionPolicy.Action.DETAILS;
             assertEquals(expected, WidgetActionPolicy.action(status));
             assertEquals(expected == WidgetActionPolicy.Action.SYNC, WidgetActionPolicy.accepts(state, state.runId));
@@ -30,9 +32,9 @@ public class CompactWidgetTest {
         String first = store.beginRendered(1, ""); assertNotNull(first);
         assertNull(store.beginRendered(2, ""));
         store.finish(first, WidgetSyncState.Status.OFFLINE, 3);
+        String retry = store.beginRendered(4, first); assertNotNull(retry);
         assertNull(store.beginRendered(4, first));
-        assertNull(store.beginRendered(4, ""));
-        String retry = store.begin(5); assertNotNull(retry);
+        assertNull(store.beginRendered(4, retry));
         store.finish(retry, WidgetSyncState.Status.SUCCESS, 6);
         assertNull(store.beginRendered(7, first));
         assertNotNull(store.beginRendered(7, retry));

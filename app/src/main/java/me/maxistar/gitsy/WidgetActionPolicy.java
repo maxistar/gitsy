@@ -4,7 +4,7 @@ final class WidgetActionPolicy {
     enum Action { SYNC, NONE, DETAILS }
     static Action action(WidgetSyncState.Status status) {
         switch (status) {
-            case NEVER: case SUCCESS: return Action.SYNC;
+            case NEVER: case SUCCESS: case OFFLINE: return Action.SYNC;
             case RUNNING: return Action.NONE;
             default: return Action.DETAILS;
         }

@@ -14,6 +14,8 @@ import java.util.List;
 import android.view.ContextMenu;
 
 public class ProjectAdapter extends RecyclerView.Adapter<ProjectAdapter.ProjectViewHolder> {
+    // Keep brief state labels inline; detailed failure guidance gets the full row width.
+    private static final int MAX_INLINE_STATUS_LENGTH = 24;
     private List<ProjectModel> projectList;
     private OnProjectListener onProjectListener;
 
@@ -44,9 +46,16 @@ public class ProjectAdapter extends RecyclerView.Adapter<ProjectAdapter.ProjectV
     public void onBindViewHolder(@NonNull ProjectViewHolder holder, int position) {
         ProjectModel project = projectList.get(position);
         holder.textView.setText(project.getRepoUrl());
-        holder.statusView.setText(statusToString(holder.itemView, project));
-        String lastChanges = formatLastSync(project.getLastSync());
-        holder.filesView.setText("files: " + project.getNumberFiles() + lastChanges);
+        String statusText = statusToString(holder.itemView, project);
+        String fileMetadata = "files: " + project.getNumberFiles()
+                + formatLastSync(project.getLastSync());
+        boolean fullWidthStatus = statusText.trim().length() > MAX_INLINE_STATUS_LENGTH;
+        holder.statusView.setText(statusText);
+        holder.filesView.setText(fileMetadata);
+        holder.statusFullView.setText(statusText);
+        holder.filesFullView.setText(fileMetadata);
+        holder.compactStatusRow.setVisibility(fullWidthStatus ? View.GONE : View.VISIBLE);
+        holder.fullStatusGroup.setVisibility(fullWidthStatus ? View.VISIBLE : View.GONE);
         boolean authenticationFailure = project.getAuthenticationType() == ProjectAuthenticationType.HTTPS
                 && (project.getCloneFailureCategory() == CloneFailureCategory.AUTHENTICATION
                 || project.getSyncFailureCategory() == SyncFailureCategory.AUTHENTICATION);
@@ -68,6 +77,13 @@ public class ProjectAdapter extends RecyclerView.Adapter<ProjectAdapter.ProjectV
     }
 
     private String statusToString(View view, ProjectModel project) {
+        int status = project.getStatus();
+        if (status == ProjectModel.STATUS_TO_CLONE) return " ready to clone";
+        if (status == ProjectModel.STATUS_CLONING) return " cloning";
+        if (status == ProjectModel.STATUS_CLONING_ERROR) return " cloning error";
+        if (status == ProjectModel.STATUS_TO_SYNC) return " ready to sync";
+        if (status == ProjectModel.STATUS_SYNC_IN_PROGRESS) return " sync in progress";
+
         SyncFailureCategory failure = project.getSyncFailureCategory();
         if (failure != SyncFailureCategory.NONE) {
             int message = failure == SyncFailureCategory.TRANSIENT
@@ -81,19 +97,8 @@ public class ProjectAdapter extends RecyclerView.Adapter<ProjectAdapter.ProjectV
                     : R.string.scheduled_sync_failure_attention;
             return view.getContext().getString(message);
         }
-        int status = project.getStatus();
         if (status == ProjectModel.STATUS_READY) {
             return " ready";
-        } else if (status == ProjectModel.STATUS_TO_CLONE) {
-            return " ready to clone";
-        } else if (status == ProjectModel.STATUS_CLONING) {
-            return " cloning";
-        } else if (status == ProjectModel.STATUS_CLONING_ERROR) {
-            return " cloning error";
-        } else if (status == ProjectModel.STATUS_TO_SYNC) {
-            return " ready to sync";
-        } else if (status == ProjectModel.STATUS_SYNC_IN_PROGRESS) {
-            return " sync in progress";
         } else if (status == ProjectModel.STATUS_SYNC_ERROR) {
             return " sync error";
         }
@@ -108,8 +113,11 @@ public class ProjectAdapter extends RecyclerView.Adapter<ProjectAdapter.ProjectV
     static class ProjectViewHolder extends RecyclerView.ViewHolder implements View.OnCreateContextMenuListener {
         TextView textView;
         TextView statusView;
-
         TextView filesView;
+        TextView statusFullView;
+        TextView filesFullView;
+        View compactStatusRow;
+        View fullStatusGroup;
         Button checkCredentials;
         OnProjectListener onProjectListener;
 
@@ -118,6 +126,10 @@ public class ProjectAdapter extends RecyclerView.Adapter<ProjectAdapter.ProjectV
             textView = itemView.findViewById(R.id.item_title);
             statusView = itemView.findViewById(R.id.item_status);
             filesView = itemView.findViewById(R.id.item_files);
+            statusFullView = itemView.findViewById(R.id.item_status_full);
+            filesFullView = itemView.findViewById(R.id.item_files_full);
+            compactStatusRow = itemView.findViewById(R.id.item_compact_status_row);
+            fullStatusGroup = itemView.findViewById(R.id.item_full_status_group);
             checkCredentials = itemView.findViewById(R.id.item_check_credentials);
             this.onProjectListener = listener;
             checkCredentials.setOnClickListener(view -> {

@@ -33,7 +33,8 @@ final class WidgetSyncPresentation {
         WidgetActionPolicy.Action action = WidgetActionPolicy.action(state.status);
         boolean running = state.status == WidgetSyncState.Status.RUNNING;
         boolean success = state.status == WidgetSyncState.Status.SUCCESS;
-        boolean problem = action == WidgetActionPolicy.Action.DETAILS;
+        boolean problem = action == WidgetActionPolicy.Action.DETAILS
+                || state.status == WidgetSyncState.Status.OFFLINE;
         views.setViewVisibility(R.id.widget_sync_icon, running ? View.INVISIBLE : View.VISIBLE);
         views.setViewVisibility(R.id.widget_sync_progress, running ? View.VISIBLE : View.GONE);
         views.setViewVisibility(R.id.widget_sync_badge, running || success || problem ? View.VISIBLE : View.GONE);
