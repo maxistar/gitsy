@@ -1,8 +1,10 @@
 package me.maxistar.gitsy;
 
 import android.app.PendingIntent;
+import android.app.ActivityOptions;
 import android.appwidget.*;
 import android.content.*;
+import android.os.Build;
 import android.os.Bundle;
 import android.widget.RemoteViews;
 import androidx.core.content.ContextCompat;
@@ -11,6 +13,7 @@ public final class SyncAllWidgetProvider extends AppWidgetProvider {
     static final String SYNC = "me.maxistar.gitsy.WIDGET_SYNC_ALL";
     @Override public void onReceive(Context context, Intent intent) {
         if (Intent.ACTION_LOCALE_CHANGED.equals(intent.getAction())) { updateAll(context); return; }
+        if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(intent.getAction())) { updateAll(context); return; }
         if (!SYNC.equals(intent.getAction())) { super.onReceive(context, intent); return; }
         requestRendered(context, intent.getStringExtra(RENDERED_RUN), () -> WidgetSyncService.connected(context), command ->
                 ContextCompat.startForegroundService(context, command));
@@ -49,9 +52,21 @@ public final class SyncAllWidgetProvider extends AppWidgetProvider {
     }
     static PendingIntent detailsIntent(Context context) { return detailsIntent(context, -1); }
     static PendingIntent detailsIntent(Context context, int widgetId) {
-        return PendingIntent.getActivity(context, widgetId, new Intent(context, WidgetSyncDetailsActivity.class)
-                .setData(android.net.Uri.parse("gitsy-widget://details/" + widgetId)),
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        Intent details = new Intent(context, WidgetSyncDetailsActivity.class)
+                .setData(android.net.Uri.parse("gitsy-widget://details/" + widgetId));
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+        ActivityOptions options = detailsActivityOptions();
+        return options == null
+                ? PendingIntent.getActivity(context, widgetId, details, flags)
+                : PendingIntent.getActivity(context, widgetId, details, flags, options.toBundle());
+    }
+    @SuppressWarnings("deprecation")
+    static ActivityOptions detailsActivityOptions() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return null;
+        ActivityOptions options = ActivityOptions.makeBasic();
+        options.setPendingIntentCreatorBackgroundActivityStartMode(
+                ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
+        return options;
     }
     static boolean requestRendered(Context context, String renderedRun, java.util.function.BooleanSupplier connected, Launcher launcher) {
         return request(context, connected, launcher, renderedRun, true);

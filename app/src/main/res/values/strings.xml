@@ -179,4 +179,18 @@
     <string name="widget_result_empty">No projects configured</string>
     <string name="widget_result_start_failed">Could not start synchronization</string>
     <string name="widget_result_interrupted">Synchronization interrupted</string>
+    <string name="project_files_metadata">files: %1$d, %2$s</string>
+    <string name="project_last_sync_never">Never synced</string>
+    <string name="project_status_ready_to_clone">Ready to clone</string>
+    <string name="project_status_cloning">Cloning</string>
+    <string name="project_status_clone_error">Clone error</string>
+    <string name="project_status_ready_to_sync">Ready to sync</string>
+    <string name="project_status_syncing">Syncing</string>
+    <string name="project_status_ready">Ready</string>
+    <string name="project_status_sync_error">Sync error</string>
+    <string name="project_status_unknown">Unknown</string>
+    <plurals name="project_time_seconds_ago"><item quantity="one">%1$d sec ago</item><item quantity="other">%1$d sec ago</item></plurals>
+    <plurals name="project_time_minutes_ago"><item quantity="one">%1$d min ago</item><item quantity="other">%1$d min ago</item></plurals>
+    <plurals name="project_time_hours_ago"><item quantity="one">%1$d hr ago</item><item quantity="other">%1$d hr ago</item></plurals>
+    <plurals name="project_time_days_ago"><item quantity="one">%1$d d ago</item><item quantity="other">%1$d d ago</item></plurals>
 </resources>

@@ -47,8 +47,7 @@ public class ProjectAdapter extends RecyclerView.Adapter<ProjectAdapter.ProjectV
         ProjectModel project = projectList.get(position);
         holder.textView.setText(project.getRepoUrl());
         String statusText = statusToString(holder.itemView, project);
-        String fileMetadata = "files: " + project.getNumberFiles()
-                + formatLastSync(project.getLastSync());
+        String fileMetadata = formatFileMetadata(holder.itemView, project);
         boolean fullWidthStatus = statusText.trim().length() > MAX_INLINE_STATUS_LENGTH;
         holder.statusView.setText(statusText);
         holder.filesView.setText(fileMetadata);
@@ -62,27 +61,47 @@ public class ProjectAdapter extends RecyclerView.Adapter<ProjectAdapter.ProjectV
         holder.checkCredentials.setVisibility(authenticationFailure ? View.VISIBLE : View.GONE);
     }
 
-    private String formatLastSync(long lastSync) {
-        long now = System.currentTimeMillis();
-        if (now - lastSync < 60 * 1000) {
-            return ", " + Math.round((now - lastSync) / 1000.0) + "s ago";
-        } else if (now - lastSync < 3600 * 1000) {
-            return ", " + Math.round((now - lastSync) / (60.0 * 1000)) + "m ago";
-        } else if (now - lastSync < 24 * 3600 * 1000) {
-            return ", " + Math.round((now - lastSync) / (3600.0 * 1000)) + "h ago";
-        } else {
-            return ", " + Math.round((now - lastSync) / (24.0 * 3600 * 1000)) + "d ago";
+    private String formatFileMetadata(View view, ProjectModel project) {
+        long lastSync = project.getLastSync();
+        if (project.getStatus() == ProjectModel.STATUS_CLONING && lastSync <= 0) {
+            return view.getContext().getString(R.string.project_last_sync_never);
+        }
+        String lastSyncText = formatLastSync(view, lastSync);
+        return view.getContext().getString(
+                R.string.project_files_metadata, project.getNumberFiles(), lastSyncText);
+    }
+
+    private String formatLastSync(View view, long lastSync) {
+        if (lastSync <= 0) {
+            return view.getContext().getString(R.string.project_last_sync_never);
         }
 
+        long elapsed = System.currentTimeMillis() - lastSync;
+        int amount;
+        int plural;
+        if (elapsed < 60 * 1000) {
+            amount = Math.max(0, Math.round(elapsed / 1000.0f));
+            plural = R.plurals.project_time_seconds_ago;
+        } else if (elapsed < 3600 * 1000) {
+            amount = Math.round(elapsed / (60.0f * 1000));
+            plural = R.plurals.project_time_minutes_ago;
+        } else if (elapsed < 24 * 3600 * 1000) {
+            amount = Math.round(elapsed / (3600.0f * 1000));
+            plural = R.plurals.project_time_hours_ago;
+        } else {
+            amount = Math.round(elapsed / (24.0f * 3600 * 1000));
+            plural = R.plurals.project_time_days_ago;
+        }
+        return view.getContext().getResources().getQuantityString(plural, amount, amount);
     }
 
     private String statusToString(View view, ProjectModel project) {
         int status = project.getStatus();
-        if (status == ProjectModel.STATUS_TO_CLONE) return " ready to clone";
-        if (status == ProjectModel.STATUS_CLONING) return " cloning";
-        if (status == ProjectModel.STATUS_CLONING_ERROR) return " cloning error";
-        if (status == ProjectModel.STATUS_TO_SYNC) return " ready to sync";
-        if (status == ProjectModel.STATUS_SYNC_IN_PROGRESS) return " sync in progress";
+        if (status == ProjectModel.STATUS_TO_CLONE) return view.getContext().getString(R.string.project_status_ready_to_clone);
+        if (status == ProjectModel.STATUS_CLONING) return view.getContext().getString(R.string.project_status_cloning);
+        if (status == ProjectModel.STATUS_CLONING_ERROR) return view.getContext().getString(R.string.project_status_clone_error);
+        if (status == ProjectModel.STATUS_TO_SYNC) return view.getContext().getString(R.string.project_status_ready_to_sync);
+        if (status == ProjectModel.STATUS_SYNC_IN_PROGRESS) return view.getContext().getString(R.string.project_status_syncing);
 
         SyncFailureCategory failure = project.getSyncFailureCategory();
         if (failure != SyncFailureCategory.NONE) {
@@ -98,11 +117,11 @@ public class ProjectAdapter extends RecyclerView.Adapter<ProjectAdapter.ProjectV
             return view.getContext().getString(message);
         }
         if (status == ProjectModel.STATUS_READY) {
-            return " ready";
+            return view.getContext().getString(R.string.project_status_ready);
         } else if (status == ProjectModel.STATUS_SYNC_ERROR) {
-            return " sync error";
+            return view.getContext().getString(R.string.project_status_sync_error);
         }
-        return " something weird";
+        return view.getContext().getString(R.string.project_status_unknown);
     }
 
     @Override

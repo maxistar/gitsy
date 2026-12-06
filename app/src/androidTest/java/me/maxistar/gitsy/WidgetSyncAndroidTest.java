@@ -1,5 +1,6 @@
 package me.maxistar.gitsy;
 
+import android.app.PendingIntent;
 import android.appwidget.*;
 import android.content.*;
 import android.os.*;
@@ -27,8 +28,11 @@ import static org.junit.Assert.*;
 public class WidgetSyncAndroidTest {
     private Context context;
     private WidgetSyncStore store;
+    private boolean testDataInitialized;
     @Before public void setUp() throws Exception {
         context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        Assume.assumeTrue("WidgetSyncAndroidTest clears app data and must run only on an emulator", isEmulator());
+        testDataInitialized = true;
         waitStopped();
         new File(context.getNoBackupFilesDir(), "widget-sync.json").delete();
         store = new WidgetSyncStore(context);
@@ -36,6 +40,7 @@ public class WidgetSyncAndroidTest {
         new SharedPreferencesStartupSyncSettings(context).save(new StartupSyncSettings(StartupSyncMode.ALWAYS, StartupSyncInterval.ONE_HOUR));
     }
     @After public void tearDown() throws Exception {
+        if (!testDataInitialized) return;
         context.stopService(new Intent(context, WidgetSyncService.class)); waitStopped();
         context.deleteFile("projects.json"); ProjectRepository.getInstance().loadProjects(context);
         new SharedPreferencesStartupSyncSettings(context).save(StartupSyncSettings.DEFAULT);
@@ -44,6 +49,13 @@ public class WidgetSyncAndroidTest {
         ProjectModel p = new ProjectModel("https://example.invalid/repo", "user", "secret", "content://missing/tree/root");
         p.folderName = id; p.setStatus(ProjectModel.STATUS_READY);
         ProjectRepository.getInstance().addProject(context, p); return p;
+    }
+    private boolean isEmulator() {
+        String hardware = Build.HARDWARE == null ? "" : Build.HARDWARE.toLowerCase(java.util.Locale.ROOT);
+        String model = Build.MODEL == null ? "" : Build.MODEL.toLowerCase(java.util.Locale.ROOT);
+        String fingerprint = Build.FINGERPRINT == null ? "" : Build.FINGERPRINT.toLowerCase(java.util.Locale.ROOT);
+        return hardware.contains("ranchu") || hardware.contains("goldfish")
+                || model.contains("sdk_gphone") || fingerprint.startsWith("generic");
     }
     @Test public void offlineAndRejectedRequestsDoNotStartWorkOrChangeProjects() {
         ProjectModel p = project("offline-project"); AtomicBoolean launched = new AtomicBoolean();
@@ -135,6 +147,80 @@ public class WidgetSyncAndroidTest {
             });
         }
     }
+
+    @Test public void detailsPendingIntentOptsIntoCreatorBackgroundLaunchOnSupportedAndroid() {
+        android.app.ActivityOptions options = SyncAllWidgetProvider.detailsActivityOptions();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            assertNotNull(options);
+            assertEquals(android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED,
+                    options.getPendingIntentCreatorBackgroundActivityStartMode());
+        } else {
+            assertNull(options);
+        }
+    }
+
+    @Test public void expandedStatusTapOpensDetailsWithoutStartingSynchronization() throws Exception {
+        project("details-tap-project");
+        android.app.Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+        android.app.Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(
+                WidgetSyncDetailsActivity.class.getName(), null, false);
+        Intent hostIntent = new Intent(context, MainActivity.class).putExtra(MainActivity.WIDGET_DETAILS, true);
+        try (ActivityScenario<MainActivity> host = ActivityScenario.launch(hostIntent)) {
+            host.onActivity(screen -> {
+                WidgetSyncState state = new WidgetSyncState();
+                state.status = WidgetSyncState.Status.PARTIAL;
+                state.projectIds = java.util.Collections.singletonList("details-tap-project");
+                View widget = SyncAllWidgetProvider.views(context, state).apply(context, null);
+                screen.setContentView(widget);
+                widget.findViewById(R.id.widget_sync_status).performClick();
+            });
+            android.app.Activity opened = instrumentation.waitForMonitorWithTimeout(monitor, 5000);
+            assertNotNull("widget details PendingIntent did not open its activity", opened);
+            assertTrue(opened instanceof WidgetSyncDetailsActivity);
+            assertFalse(WidgetSyncService.isActive());
+            assertEquals(ProjectModel.STATUS_READY,
+                    ProjectRepository.getInstance().findProject("details-tap-project").getStatus());
+            instrumentation.removeMonitor(monitor);
+        }
+    }
+
+    @Test public void detailsPendingIntentCanOpenScreenAfterAppMovesToBackground() throws Exception {
+        project("background-details-project");
+        android.app.Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+        android.app.Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(
+                WidgetSyncDetailsActivity.class.getName(), null, false);
+        PendingIntent details = SyncAllWidgetProvider.detailsIntent(context, 812);
+        assertTrue(instrumentation.getUiAutomation().performGlobalAction(
+                android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME));
+        instrumentation.waitForIdleSync();
+        SystemClock.sleep(500);
+        try {
+            details.send();
+        } catch (PendingIntent.CanceledException error) {
+            throw new AssertionError("details PendingIntent was canceled", error);
+        }
+        android.app.Activity opened = instrumentation.waitForMonitorWithTimeout(monitor, 5000);
+        assertNotNull("background details PendingIntent did not open its activity", opened);
+        assertTrue(opened instanceof WidgetSyncDetailsActivity);
+        assertFalse(WidgetSyncService.isActive());
+        instrumentation.removeMonitor(monitor);
+    }
+
+    @Test public void widgetRefreshAndRestoreDoNotLaunchDetailsActivity() {
+        android.app.Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+        android.app.Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(
+                WidgetSyncDetailsActivity.class.getName(), null, false);
+        SyncAllWidgetProvider provider = new SyncAllWidgetProvider();
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        provider.onUpdate(context, manager, new int[0]);
+        provider.onAppWidgetOptionsChanged(context, manager, 123, new Bundle());
+        provider.onRestored(context, new int[]{123}, new int[]{456});
+        provider.onReceive(context, new Intent(Intent.ACTION_MY_PACKAGE_REPLACED));
+        instrumentation.waitForIdleSync();
+        assertNull("widget lifecycle update or package replacement unexpectedly opened details", monitor.getLastActivity());
+        instrumentation.removeMonitor(monitor);
+    }
+
     @Test public void twoInstalledWidgetInstancesRenderWithoutStartingWork() throws Exception {
         AppWidgetHost host = new AppWidgetHost(context, 7319);
         AppWidgetManager manager = AppWidgetManager.getInstance(context);

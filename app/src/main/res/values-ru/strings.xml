@@ -148,4 +148,18 @@
     <string name="widget_result_empty">Проекты не настроены</string>
     <string name="widget_result_start_failed">Не удалось начать синхронизацию</string>
     <string name="widget_result_interrupted">Синхронизация прервана</string>
+    <string name="project_files_metadata">Файлов: %1$d, %2$s</string>
+    <string name="project_last_sync_never">Ещё не синхронизирован</string>
+    <string name="project_status_ready_to_clone">Готов к клонированию</string>
+    <string name="project_status_cloning">Клонирование</string>
+    <string name="project_status_clone_error">Ошибка клонирования</string>
+    <string name="project_status_ready_to_sync">Готов к синхронизации</string>
+    <string name="project_status_syncing">Синхронизация</string>
+    <string name="project_status_ready">Готов</string>
+    <string name="project_status_sync_error">Ошибка синхронизации</string>
+    <string name="project_status_unknown">Неизвестно</string>
+    <plurals name="project_time_seconds_ago"><item quantity="one">%1$d сек. назад</item><item quantity="few">%1$d сек. назад</item><item quantity="many">%1$d сек. назад</item><item quantity="other">%1$d сек. назад</item></plurals>
+    <plurals name="project_time_minutes_ago"><item quantity="one">%1$d мин. назад</item><item quantity="few">%1$d мин. назад</item><item quantity="many">%1$d мин. назад</item><item quantity="other">%1$d мин. назад</item></plurals>
+    <plurals name="project_time_hours_ago"><item quantity="one">%1$d ч назад</item><item quantity="few">%1$d ч назад</item><item quantity="many">%1$d ч назад</item><item quantity="other">%1$d ч назад</item></plurals>
+    <plurals name="project_time_days_ago"><item quantity="one">%1$d дн. назад</item><item quantity="few">%1$d дн. назад</item><item quantity="many">%1$d дн. назад</item><item quantity="other">%1$d дн. назад</item></plurals>
 </resources>

@@ -146,4 +146,18 @@
     <string name="widget_result_empty">Nessun progetto configurato</string>
     <string name="widget_result_start_failed">Impossibile avviare la sincronizzazione</string>
     <string name="widget_result_interrupted">Sincronizzazione interrotta</string>
+    <string name="project_files_metadata">File: %1$d, %2$s</string>
+    <string name="project_last_sync_never">Mai sincronizzato</string>
+    <string name="project_status_ready_to_clone">Pronto per clonare</string>
+    <string name="project_status_cloning">Clonazione</string>
+    <string name="project_status_clone_error">Errore di clonazione</string>
+    <string name="project_status_ready_to_sync">Pronto per sincronizzare</string>
+    <string name="project_status_syncing">Sincronizzazione in corso</string>
+    <string name="project_status_ready">Pronto</string>
+    <string name="project_status_sync_error">Errore di sincronizzazione</string>
+    <string name="project_status_unknown">Sconosciuto</string>
+    <plurals name="project_time_seconds_ago"><item quantity="one">%1$d sec fa</item><item quantity="other">%1$d sec fa</item></plurals>
+    <plurals name="project_time_minutes_ago"><item quantity="one">%1$d min fa</item><item quantity="other">%1$d min fa</item></plurals>
+    <plurals name="project_time_hours_ago"><item quantity="one">%1$d ora fa</item><item quantity="other">%1$d ore fa</item></plurals>
+    <plurals name="project_time_days_ago"><item quantity="one">%1$d giorno fa</item><item quantity="other">%1$d giorni fa</item></plurals>
 </resources>
