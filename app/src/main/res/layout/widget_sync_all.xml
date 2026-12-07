@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal"
+    android:padding="8dp" android:background="@drawable/widget_sync_background">
+    <FrameLayout android:id="@+id/widget_sync_action" android:layout_width="48dp" android:layout_height="48dp"
+        android:minWidth="48dp" android:minHeight="48dp" android:layout_gravity="center"
+        android:clickable="true" android:focusable="true" android:importantForAccessibility="yes"
+        android:background="@drawable/widget_sync_button" android:contentDescription="@string/widget_sync_action">
+        <ImageView android:id="@+id/widget_sync_icon" android:layout_width="24dp" android:layout_height="24dp"
+            android:layout_gravity="center" android:src="@drawable/ic_widget_refresh" android:importantForAccessibility="no" />
+        <ProgressBar android:id="@+id/widget_sync_progress" style="?android:attr/progressBarStyleSmall"
+            android:layout_width="28dp" android:layout_height="28dp" android:layout_gravity="center"
+            android:indeterminate="true" android:indeterminateTint="#FFFFFF" android:visibility="gone" android:importantForAccessibility="no" />
+        <ImageView android:id="@+id/widget_sync_badge" android:layout_width="16dp" android:layout_height="16dp"
+            android:layout_gravity="bottom|end" android:src="@drawable/ic_widget_check"
+            android:visibility="gone" android:importantForAccessibility="no" />
+    </FrameLayout>
+    <TextView android:id="@+id/widget_sync_status" android:layout_width="0dp" android:layout_weight="1"
+        android:layout_height="match_parent" android:minWidth="48dp" android:minHeight="48dp"
+        android:gravity="center_vertical" android:padding="8dp" android:text="@string/widget_sync_never"
+        android:textColor="#FFFFFF" android:textSize="12sp" android:clickable="true" android:focusable="true" />
+</LinearLayout>

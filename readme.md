@@ -29,6 +29,12 @@ must be resolved in the app. Charging-only, Wi-Fi-only, unmetered-network, and p
 are not available in this release.
 
 
+## Home-screen synchronization widget
+
+Add **GitSy synchronization** from the launcher's Widgets menu to synchronize all projects without
+opening the app. The separate status action shows details and recovery options. Offline requests
+are not deferred; tap again when connected. See [the widget guide](docs/sync-all-widget.md).
+
 ## Deployment
 
 ### Preferred deployment: GitHub Releases

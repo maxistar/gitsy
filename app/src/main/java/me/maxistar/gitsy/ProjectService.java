@@ -6,7 +6,6 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.Service;
 import android.content.Intent;
-import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
@@ -73,6 +72,7 @@ public class ProjectService extends Service {
 
     private void performTaskAndUpdateNotification() {
         started = true;
+        EventBus.getInstance().post(new ProjectWorkChangedEvent());
         new Thread(() -> {
             try {
                 ProjectRepository repository = ProjectRepository.getInstance();
@@ -92,6 +92,7 @@ public class ProjectService extends Service {
                 stopSelf();
                 ServiceLocator.getInstance().getWakeLockService().releaseLock();
                 started = false;
+                EventBus.getInstance().post(new ProjectWorkChangedEvent());
             }
         }).start();
     }
@@ -116,19 +117,8 @@ public class ProjectService extends Service {
     }
 
     private void cloneProject(ProjectModel project) {
-        CloneCoordinator coordinator = new CloneCoordinator(
-                current -> {
-                    updateNotification("Cloning Repo");
-                    gitService.cloneRepository(getApplicationContext(), current);
-                },
-                current -> {
-                    updateNotification("Moving Files to SAF");
-                    return fileStorageService.copyToSaf(getApplicationContext(),
-                            current.getFolderName(), Uri.parse(current.getFolderUri()));
-                },
-                System::currentTimeMillis,
-                current -> persistAndNotify());
-        CloneCoordinator.Result result = coordinator.clone(project);
+        CloneCoordinator.Result result = new ProjectCloneRunner(getApplicationContext(), gitService,
+                fileStorageService).clone(project, () -> updateNotification(getString(R.string.widget_sync_running)));
         if (!result.isSuccess()) {
             Exception e = result.getError();
             if (postSshAttention(project, e, ProjectModel.STATUS_TO_CLONE)) return;
@@ -145,11 +135,6 @@ public class ProjectService extends Service {
                 }
             });
         }
-    }
-
-    private void persistAndNotify() {
-        ProjectRepository.getInstance().saveProjects(getApplicationContext());
-        EventBus.getInstance().post(new UpdateListEvent("project state changed"));
     }
 
     private boolean postSshAttention(ProjectModel project, Exception error, int retryStatus) {

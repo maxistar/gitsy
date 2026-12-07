@@ -1,6 +1,9 @@
 package me.maxistar.gitsy;
 
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.app.TimePickerDialog;
 import android.content.pm.PackageInfo;
@@ -51,6 +54,9 @@ public final class SettingsActivity extends AppCompatActivity {
     private TextView sshSummary;
     private Button sshImport;
     private Button sshDelete;
+    private Button sshGenerate;
+    private Button sshShowPublic;
+    private String configuredPublicKey;
     private byte[] pendingPrivateKey;
     private static final int REQUEST_NOTIFICATIONS = 42;
     private SharedPreferencesScheduledSyncSettings scheduledRepository;
@@ -60,6 +66,63 @@ public final class SettingsActivity extends AppCompatActivity {
     private TextView scheduledNext;
     private TextView notificationGuidance;
     private boolean restoringScheduled;
+    private boolean recoveryConfirmed;
+    private boolean observingSsh;
+    private final Runnable sshOperationListener = () -> runOnUiThread(() -> {
+        if (observingSsh && !isFinishing() && !isDestroyed()) renderSshOperation();
+    });
+
+    @Override protected void onStart() {
+        super.onStart();
+        observingSsh = true;
+        SshKeyOperation.INSTANCE.observe(sshOperationListener);
+        renderSshOperation();
+    }
+
+    @Override protected void onStop() {
+        observingSsh = false;
+        SshKeyOperation.INSTANCE.remove(sshOperationListener);
+        super.onStop();
+    }
+
+    private void renderSshOperation() {
+        boolean busy = SshKeyOperation.INSTANCE.isRunning();
+        sshGenerate.setEnabled(!busy);
+        sshImport.setEnabled(!busy);
+        sshDelete.setEnabled(!busy);
+        if (busy) {
+            sshSummary.setText(R.string.ssh_key_generating);
+            sshShowPublic.setVisibility(View.GONE);
+            return;
+        }
+        renderSshIdentity();
+        if (SshKeyOperation.INSTANCE.consumeResult()) {
+            Toast.makeText(this, SshKeyOperation.INSTANCE.failed()
+                    ? R.string.ssh_key_error_generation : R.string.ssh_key_generate_success,
+                    Toast.LENGTH_LONG).show();
+            if (!SshKeyOperation.INSTANCE.failed()) showPublicKey();
+        }
+    }
+
+    private boolean needsSshRecovery() {
+        if (sshIdentities == null) return false;
+        try { sshIdentities.store.verifyReadable(); return false; }
+        catch (Exception error) { return true; }
+    }
+
+    private void withSshRecoveryConfirmation(Runnable action) {
+        if (SshKeyOperation.INSTANCE.isRunning()) return;
+        recoveryConfirmed = false;
+        if (!needsSshRecovery()) { action.run(); return; }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.ssh_key_recovery_title)
+                .setMessage(R.string.ssh_key_recovery_message)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.ssh_key_generate_continue, (dialog, which) -> {
+                    recoveryConfirmed = true;
+                    action.run();
+                }).show();
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -82,6 +145,8 @@ public final class SettingsActivity extends AppCompatActivity {
         sshSummary = findViewById(R.id.settings_ssh_summary);
         sshImport = findViewById(R.id.settings_ssh_import);
         sshDelete = findViewById(R.id.settings_ssh_delete);
+        sshGenerate = findViewById(R.id.settings_ssh_generate);
+        sshShowPublic = findViewById(R.id.settings_ssh_show_public);
         scheduledEnabled = findViewById(R.id.scheduled_sync_enabled);
         scheduledTime = findViewById(R.id.scheduled_sync_time);
         scheduledNext = findViewById(R.id.scheduled_sync_next);
@@ -136,7 +201,9 @@ public final class SettingsActivity extends AppCompatActivity {
                 view -> openExternalUrl(GitsyPublicLinks.DOCUMENTATION));
         findViewById(R.id.settings_terms_row).setOnClickListener(
                 view -> openExternalUrl(GitsyPublicLinks.TERMS));
-        sshImport.setOnClickListener(view -> openSshKeyDocument());
+        sshImport.setOnClickListener(view -> withSshRecoveryConfirmation(this::openSshKeyDocument));
+        sshGenerate.setOnClickListener(view -> withSshRecoveryConfirmation(this::confirmSshKeyGeneration));
+        sshShowPublic.setOnClickListener(view -> showPublicKey());
         sshDelete.setOnClickListener(view -> confirmDeleteSshKey());
         renderSshIdentity();
     }
@@ -276,7 +343,9 @@ public final class SettingsActivity extends AppCompatActivity {
     private void importPendingKey(byte[] passphrase, boolean retain) {
         try {
             if (sshImporter == null || pendingPrivateKey == null) throw new IllegalStateException();
-            sshImporter.importKey(pendingPrivateKey, passphrase, retain);
+            if (recoveryConfirmed) sshImporter.recoverKey(pendingPrivateKey, passphrase, retain);
+            else sshImporter.importKey(pendingPrivateKey, passphrase, retain);
+            recoveryConfirmed = false;
             Toast.makeText(this, R.string.ssh_key_import_success, Toast.LENGTH_SHORT).show();
             renderSshIdentity();
         } catch (SshKeyImportException error) {
@@ -297,6 +366,8 @@ public final class SettingsActivity extends AppCompatActivity {
     private void renderSshIdentity() {
         boolean available = sshIdentities != null && sshIdentities.contains();
         sshDelete.setVisibility(available ? View.VISIBLE : View.GONE);
+        configuredPublicKey = available ? loadPublicKey() : null;
+        sshShowPublic.setVisibility(configuredPublicKey == null ? View.GONE : View.VISIBLE);
         sshImport.setText(available ? R.string.ssh_key_replace : R.string.ssh_key_import);
         if (!available) { sshSummary.setText(R.string.ssh_key_not_configured); return; }
         try {
@@ -304,6 +375,94 @@ public final class SettingsActivity extends AppCompatActivity {
             sshSummary.setText(getString(R.string.ssh_key_summary, metadata.getAlgorithm(),
                     metadata.getKeySize(), metadata.getFingerprint()));
         } catch (Exception error) { sshSummary.setText(R.string.ssh_key_error_storage); }
+    }
+
+    private String loadPublicKey() {
+        byte[] privateKey = null;
+        com.jcraft.jsch.KeyPair pair = null;
+        try (ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            privateKey = sshIdentities.loadPrivateKey();
+            pair = com.jcraft.jsch.KeyPair.load(new com.jcraft.jsch.JSch(), privateKey, null);
+            pair.writePublicKey(output, "gitsy@android");
+            String publicKey = output.toString("UTF-8").trim();
+            return publicKey.isEmpty() ? null : publicKey;
+        } catch (Exception error) {
+            return null;
+        } finally {
+            if (privateKey != null) Arrays.fill(privateKey, (byte) 0);
+            if (pair != null) pair.dispose();
+        }
+    }
+
+    private void confirmSshKeyGeneration() {
+        boolean replacing = sshIdentities != null && sshIdentities.contains();
+        new AlertDialog.Builder(this)
+                .setTitle(replacing ? R.string.ssh_key_generate_replace_title
+                        : R.string.ssh_key_generate_title)
+                .setMessage(replacing ? R.string.ssh_key_generate_replace_message
+                        : R.string.ssh_key_generate_message)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.ssh_key_generate_continue,
+                        (dialog, which) -> chooseSshKeyAlgorithm())
+                .show();
+    }
+
+    private void chooseSshKeyAlgorithm() {
+        String[] algorithms = {getString(R.string.ssh_key_algorithm_ed25519),
+                getString(R.string.ssh_key_algorithm_rsa)};
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.ssh_key_algorithm_title)
+                .setSingleChoiceItems(algorithms, 0, (dialog, which) -> {
+                    dialog.dismiss();
+                    generateSshKey(which == 0 ? SshPrivateKeyGenerator.ED25519
+                            : SshPrivateKeyGenerator.RSA);
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    void generateSshKey(int keyType) {
+        if (sshImporter == null) {
+            Toast.makeText(this, R.string.ssh_key_error_storage, Toast.LENGTH_LONG).show();
+            return;
+        }
+        // Capture only app-backed services and immutable arguments, never this Activity.
+        SshIdentityImporter importer = sshImporter;
+        boolean recovery = recoveryConfirmed;
+        recoveryConfirmed = false;
+        SshKeyOperation.INSTANCE.start(() -> new SshPrivateKeyGenerator(
+                new SshPrivateKeyParser(), importer).generateAndStore(keyType, recovery));
+    }
+
+    private void showPublicKey() {
+        if (configuredPublicKey == null) return;
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        int padding = (int) (20 * getResources().getDisplayMetrics().density);
+        content.setPadding(padding, 0, padding, 0);
+        TextView publicKey = new TextView(this);
+        publicKey.setText(configuredPublicKey);
+        publicKey.setTextIsSelectable(true);
+        content.addView(publicKey);
+        TextView guidance = new TextView(this);
+        guidance.setText(R.string.ssh_key_public_guidance);
+        guidance.setPadding(0, padding, 0, 0);
+        content.addView(guidance);
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.ssh_key_public_title)
+                .setView(content)
+                .setPositiveButton(R.string.ssh_key_copy_public, (dialog, which) -> {
+                    ClipboardManager clipboard = (ClipboardManager)
+                            getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (clipboard != null) {
+                        clipboard.setPrimaryClip(ClipData.newPlainText(
+                                getString(R.string.ssh_key_public_title), configuredPublicKey));
+                        Toast.makeText(this, R.string.ssh_key_public_copied,
+                                Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     private void confirmDeleteSshKey() {

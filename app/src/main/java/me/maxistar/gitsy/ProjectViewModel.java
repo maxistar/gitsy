@@ -22,7 +22,7 @@ public class ProjectViewModel extends ViewModel {
 
     public void loadProjects(Context context) {
         new Thread(() -> {
-            List<ProjectModel> loadedProjects = repository.loadProjects(context); // Assume this is a public method now
+            List<ProjectModel> loadedProjects = repository.loadProjects(context);
             projects.postValue(loadedProjects);
             projectsLoaded.postValue(true);
         }).start();
@@ -53,7 +53,8 @@ public class ProjectViewModel extends ViewModel {
     public void deleteProject(Context context, int position) {
         List<ProjectModel> currentProjects = new ArrayList<>(repository.getProjects());
         if (position >= 0 && position < currentProjects.size()) {
-            repository.deleteProject(context, position);
+            if (!repository.deleteProject(context, position))
+                android.widget.Toast.makeText(context, R.string.widget_sync_busy, android.widget.Toast.LENGTH_LONG).show();
             projects.setValue(repository.getProjects());
         }
     }
@@ -62,7 +63,7 @@ public class ProjectViewModel extends ViewModel {
         List<ProjectModel> currentProjects = new ArrayList<>(repository.getProjects());
         if (position >= 0 && position < currentProjects.size()) {
             ProjectModel model = currentProjects.get(position);
-            model.setStatus(statusForRequestedSynchronization(context, model));
+            requestSynchronization(context, model);
             repository.saveProjects(context);
             projects.setValue(repository.getProjects());
         }
@@ -71,7 +72,7 @@ public class ProjectViewModel extends ViewModel {
     public void syncAllProjects(Context context) {
         List<ProjectModel> currentProjects = new ArrayList<>(repository.getProjects());
         for (ProjectModel model : currentProjects) {
-            model.setStatus(statusForRequestedSynchronization(context, model));
+            requestSynchronization(context, model);
         }
         repository.saveProjects(context);
         projects.setValue(repository.getProjects());
@@ -80,10 +81,20 @@ public class ProjectViewModel extends ViewModel {
 
     public void syncProjects(Context context, List<ProjectModel> selectedProjects) {
         for (ProjectModel model : selectedProjects) {
-            model.setStatus(statusForRequestedSynchronization(context, model));
+            requestSynchronization(context, model);
         }
         repository.saveProjects(context);
         projects.setValue(repository.getProjects());
+    }
+
+    private void requestSynchronization(Context context, ProjectModel model) {
+        ProjectExecutionGate gate = ServiceLocator.getInstance().getProjectExecutionGate();
+        String id = model.getFolderName();
+        if (!gate.tryAcquire(id)) return;
+        try {
+            ProjectModel current = repository.findProject(id);
+            if (current != null) current.setStatus(statusForRequestedSynchronization(context, current));
+        } finally { gate.release(id); }
     }
 
     public boolean allElementsAreReady() {
@@ -114,9 +125,12 @@ public class ProjectViewModel extends ViewModel {
 
     }
 
-    public void setProject(ProjectModel project, int editPosition, Context applicationContext) {
-        repository.setProject(applicationContext, project, editPosition);
-        projects.setValue(repository.getProjects());
+    public boolean setProject(ProjectModel project, int editPosition, Context applicationContext) {
+        if (!repository.setProject(applicationContext, project, editPosition)) {
+            android.widget.Toast.makeText(applicationContext, R.string.widget_sync_busy, android.widget.Toast.LENGTH_LONG).show();
+            return false;
+        }
+        projects.setValue(repository.getProjects()); return true;
     }
 
     static int statusForRequestedSynchronization(Context context, ProjectModel model) {
@@ -124,8 +138,6 @@ public class ProjectViewModel extends ViewModel {
     }
 
     static int statusForRequestedSynchronization(File filesDirectory, ProjectModel model) {
-        File repository = new File(filesDirectory, model.getFolderName());
-        return new File(repository, ".git").isDirectory()
-                ? ProjectModel.STATUS_TO_SYNC : ProjectModel.STATUS_TO_CLONE;
+        return ManualSyncRequest.status(filesDirectory, model);
     }
 }

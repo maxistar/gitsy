@@ -399,7 +399,7 @@ public class EditProjectActivity extends AppCompatActivity {
                     project.setStatus(ProjectModel.STATUS_TO_CLONE);
                 }
                 //currentProjects.set(editPosition, project);
-                viewModel.setProject(project, editPosition, getApplicationContext());
+                if (!viewModel.setProject(project, editPosition, getApplicationContext())) return;
                 viewModel.saveProjects(getApplicationContext());
                 viewModel.updateProjects();
                 if (authenticationRecovery) {

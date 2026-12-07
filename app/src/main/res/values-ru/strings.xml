@@ -73,6 +73,12 @@
     <string name="ssh_key_available">Глобальный SSH-ключ настроен</string><string name="ssh_key_unavailable">Сначала настройте глобальный SSH-ключ в Настройках</string>
     <string name="settings_ssh_section">SSH-аутентификация</string><string name="ssh_key_not_configured">SSH-ключ не настроен</string><string name="ssh_key_summary">%1$s %2$d · %3$s</string>
     <string name="ssh_key_import">Импортировать SSH-ключ</string><string name="ssh_key_replace">Заменить SSH-ключ</string><string name="ssh_key_delete">Удалить SSH-ключ</string>
+    <string name="ssh_key_generate">Создать SSH-ключ</string><string name="ssh_key_show_public">Показать публичный ключ</string>
+    <string name="ssh_key_generate_title">Создать SSH-ключ?</string><string name="ssh_key_generate_message">GitSy сохранит приватный ключ в приложении. Его нельзя экспортировать или восстановить через GitSy. Если данные приложения будут потеряны, создайте новый ключ и заново добавьте публичный ключ на Git-хостинг.</string>
+    <string name="ssh_key_generate_replace_title">Заменить SSH-ключ?</string><string name="ssh_key_generate_replace_message">Новый ключ заменит настроенный только после создания и сохранения. Восстановить старый ключ через GitSy нельзя. Перед синхронизацией добавьте новый публичный ключ на Git-хостинг.</string>
+    <string name="ssh_key_generate_continue">Продолжить</string><string name="ssh_key_algorithm_title">Выберите тип ключа</string><string name="ssh_key_algorithm_ed25519">Ed25519 (рекомендуется)</string><string name="ssh_key_algorithm_rsa">RSA (совместимость, 3072 бита)</string>
+    <string name="ssh_key_generating">Создание SSH-ключа…</string><string name="ssh_key_generate_success">SSH-ключ создан и сохранён</string><string name="ssh_key_error_generation">Не удалось создать или безопасно сохранить SSH-ключ. Прежний ключ не изменён.</string>
+    <string name="ssh_key_public_title">Публичный SSH-ключ</string><string name="ssh_key_public_guidance">Добавьте этот публичный ключ в учётную запись на Git-хостинге перед SSH-синхронизацией. GitSy хранит приватный ключ в приложении и не позволяет экспортировать или передавать его.</string><string name="ssh_key_copy_public">Скопировать публичный ключ</string><string name="ssh_key_public_copied">Публичный ключ скопирован</string>
     <string name="ssh_key_delete_title">Удалить SSH-ключ?</string><string name="ssh_key_delete_message">SSH-проекты не смогут синхронизироваться, пока не будет импортирован другой ключ.</string>
     <string name="ssh_key_passphrase_title">Зашифрованный SSH-ключ</string><string name="ssh_key_passphrase_hint">Парольная фраза</string><string name="ssh_key_retain_passphrase">Безопасно сохранить парольную фразу</string>
     <string name="ssh_key_import_success">SSH-ключ импортирован</string><string name="ssh_key_error_malformed">Выбранный документ не является корректным приватным SSH-ключом.</string><string name="ssh_key_error_unsupported">Этот алгоритм SSH-ключа не поддерживается.</string><string name="ssh_key_error_passphrase">Неверная парольная фраза.</string><string name="ssh_key_error_storage">Не удалось безопасно сохранить SSH-ключ.</string><string name="ssh_key_error_read">Не удалось прочитать выбранный документ.</string><string name="ssh_key_settings_action">Открыть Настройки</string>
@@ -98,9 +104,62 @@
     <string name="scheduled_sync_importing">Импорт локальных изменений…</string>
     <string name="scheduled_sync_synchronizing">Синхронизация репозитория…</string>
     <string name="scheduled_sync_exporting">Экспорт синхронизированных файлов…</string>
-    <string name="scheduled_sync_failure_transient">Синхронизация не удалась; новая попытка будет возможна завтра</string>
+    <string name="scheduled_sync_failure_transient">Временная ошибка синхронизации. Нажмите «Синхронизировать все», чтобы повторить сейчас. Если включена ежедневная синхронизация, GitSy может повторить попытку по следующему расписанию.</string>
     <string name="scheduled_sync_failure_authentication">Для синхронизации нужно обновить данные входа</string>
     <string name="scheduled_sync_failure_ssh">Для синхронизации требуется действие с SSH</string>
     <string name="scheduled_sync_failure_folder">Для синхронизации нужен доступ к папке</string>
     <string name="scheduled_sync_failure_attention">Синхронизация требует внимания</string>
+    <string name="ssh_key_recovery_title">Заменить недоступный SSH-ключ?</string>
+    <string name="ssh_key_recovery_message">Не удалось прочитать существующий SSH-ключ. Продолжение разрешает его замену без восстановления старого ключа. Отмена сохранит данные. После замены добавьте новый публичный ключ на Git-хостинг; при необходимости удалите там старый.</string>
+    <string name="widget_sync_title">Синхронизация GitSy</string>
+    <string name="widget_sync_description">Синхронизация всех проектов без открытия GitSy</string>
+    <string name="widget_sync_action">Синхронизировать всё</string>
+    <string name="widget_sync_running">Синхронизация…</string>
+    <string name="widget_sync_details">Подробности синхронизации</string>
+    <string name="widget_sync_progress">Синхронизация: завершено %1$d из %2$d</string>
+    <string name="widget_sync_success">Синхронизировано проектов: %1$d</string>
+    <string name="widget_sync_partial">Успешно: %1$d из %2$d · Подробности</string>
+    <string name="widget_sync_attention">Требуется действие · Успешно: %1$d из %2$d</string>
+    <string name="widget_sync_offline">Нет соединения. Нажмите, чтобы повторить.</string>
+    <string name="widget_sync_empty">Нет проектов · Откройте настройки через подробности</string>
+    <string name="widget_sync_start_failed">Не удалось запустить. Откройте подробности виджета.</string>
+    <string name="widget_sync_interrupted">Синхронизация прервана. Откройте подробности виджета.</string>
+    <string name="widget_sync_never">Готово к синхронизации</string>
+    <string name="widget_sync_last_never">Успешных запусков виджета ещё нет</string>
+    <string name="widget_sync_last">Виджет: полный успех %1$s</string>
+    <string name="widget_sync_recovery">Просмотр подробностей не запускает синхронизацию. Исправьте доступ или учётные данные и запустите её явно. Для проверки отпечатка неизвестного SSH-сервера откройте проекты и вручную синхронизируйте нужный проект. Изменённый ключ сервера остаётся заблокированным: проверьте его у администратора. Новый публичный ключ добавьте на Git-хостинг.</string>
+    <string name="widget_sync_ssh_unknown">Нужна проверка SSH-сервера. Откройте проекты и вручную запустите синхронизацию для проверки отпечатка.</string>
+    <string name="widget_sync_ssh_changed">Ключ SSH-сервера изменился. Проверьте его у администратора; доверие не предоставлено.</string>
+    <string name="widget_sync_ssh_identity">SSH-ключ недоступен. Настройте его в настройках.</string>
+    <string name="widget_sync_auth">Проверьте учётные данные в настройках проекта.</string>
+    <string name="widget_sync_folder">Восстановите доступ к папке в настройках проекта.</string>
+    <string name="widget_sync_busy">Проект занят; этот запрос его не синхронизировал.</string>
+    <string name="widget_sync_removed">Проект удалён</string>
+    <string name="widget_sync_failed">Ошибка синхронизации; проверьте сеть и настройки проекта.</string>
+    <string name="widget_sync_project_result">%1$s: %2$s</string>
+    <string name="widget_sync_project">Проект %1$d</string>
+    <string name="widget_sync_edit">Изменить проект</string>
+    <string name="widget_sync_open">Открыть проекты</string>
+    <string name="sync_all_running">Синхронизация проектов</string>
+    <string name="widget_retry">Повторить синхронизацию</string>
+    <string name="widget_result_success">Синхронизировано проектов: %1$d</string>
+    <string name="widget_result_partial">Успешно: %1$d из %2$d. См. подробности.</string>
+    <string name="widget_result_offline">Нет соединения</string>
+    <string name="widget_result_empty">Проекты не настроены</string>
+    <string name="widget_result_start_failed">Не удалось начать синхронизацию</string>
+    <string name="widget_result_interrupted">Синхронизация прервана</string>
+    <string name="project_files_metadata">Файлов: %1$d, %2$s</string>
+    <string name="project_last_sync_never">Ещё не синхронизирован</string>
+    <string name="project_status_ready_to_clone">Готов к клонированию</string>
+    <string name="project_status_cloning">Клонирование</string>
+    <string name="project_status_clone_error">Ошибка клонирования</string>
+    <string name="project_status_ready_to_sync">Готов к синхронизации</string>
+    <string name="project_status_syncing">Синхронизация</string>
+    <string name="project_status_ready">Готов</string>
+    <string name="project_status_sync_error">Ошибка синхронизации</string>
+    <string name="project_status_unknown">Неизвестно</string>
+    <plurals name="project_time_seconds_ago"><item quantity="one">%1$d сек. назад</item><item quantity="few">%1$d сек. назад</item><item quantity="many">%1$d сек. назад</item><item quantity="other">%1$d сек. назад</item></plurals>
+    <plurals name="project_time_minutes_ago"><item quantity="one">%1$d мин. назад</item><item quantity="few">%1$d мин. назад</item><item quantity="many">%1$d мин. назад</item><item quantity="other">%1$d мин. назад</item></plurals>
+    <plurals name="project_time_hours_ago"><item quantity="one">%1$d ч назад</item><item quantity="few">%1$d ч назад</item><item quantity="many">%1$d ч назад</item><item quantity="other">%1$d ч назад</item></plurals>
+    <plurals name="project_time_days_ago"><item quantity="one">%1$d дн. назад</item><item quantity="few">%1$d дн. назад</item><item quantity="many">%1$d дн. назад</item><item quantity="other">%1$d дн. назад</item></plurals>
 </resources>

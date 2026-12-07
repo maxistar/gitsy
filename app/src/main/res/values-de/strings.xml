@@ -71,6 +71,12 @@
     <string name="ssh_key_available">Globaler SSH-Schlüssel ist eingerichtet</string><string name="ssh_key_unavailable">Zuerst den globalen SSH-Schlüssel in den Einstellungen einrichten</string>
     <string name="settings_ssh_section">SSH-Authentifizierung</string><string name="ssh_key_not_configured">Kein SSH-Schlüssel eingerichtet</string><string name="ssh_key_summary">%1$s %2$d · %3$s</string>
     <string name="ssh_key_import">SSH-Schlüssel importieren</string><string name="ssh_key_replace">SSH-Schlüssel ersetzen</string><string name="ssh_key_delete">SSH-Schlüssel löschen</string>
+    <string name="ssh_key_generate">SSH-Schlüssel erstellen</string><string name="ssh_key_show_public">Öffentlichen Schlüssel anzeigen</string>
+    <string name="ssh_key_generate_title">SSH-Schlüssel erstellen?</string><string name="ssh_key_generate_message">GitSy speichert den privaten Schlüssel in dieser App. Er kann über GitSy weder exportiert noch wiederhergestellt werden. Gehen App-Daten verloren, erstellen Sie einen Ersatz und hinterlegen dessen öffentlichen Schlüssel erneut bei Ihrem Git-Host.</string>
+    <string name="ssh_key_generate_replace_title">SSH-Schlüssel ersetzen?</string><string name="ssh_key_generate_replace_message">Der neue Schlüssel ersetzt den eingerichteten Schlüssel erst, wenn er erstellt und gespeichert wurde. Der alte Schlüssel kann über GitSy nicht wiederhergestellt werden. Hinterlegen Sie den neuen öffentlichen Schlüssel vor der Synchronisierung bei Ihrem Git-Host.</string>
+    <string name="ssh_key_generate_continue">Weiter</string><string name="ssh_key_algorithm_title">Schlüsseltyp auswählen</string><string name="ssh_key_algorithm_ed25519">Ed25519 (empfohlen)</string><string name="ssh_key_algorithm_rsa">RSA (3072 Bit, kompatibel)</string>
+    <string name="ssh_key_generating">SSH-Schlüssel wird erstellt …</string><string name="ssh_key_generate_success">SSH-Schlüssel erstellt und gespeichert</string><string name="ssh_key_error_generation">Der SSH-Schlüssel konnte nicht erstellt oder sicher gespeichert werden. Der bisherige Schlüssel bleibt erhalten.</string>
+    <string name="ssh_key_public_title">Öffentlicher SSH-Schlüssel</string><string name="ssh_key_public_guidance">Fügen Sie diesen öffentlichen Schlüssel Ihrem Git-Hosting-Konto hinzu, bevor Sie die SSH-Synchronisierung verwenden. GitSy speichert den privaten Schlüssel in der App und bietet keinen Export oder Versand an.</string><string name="ssh_key_copy_public">Öffentlichen Schlüssel kopieren</string><string name="ssh_key_public_copied">Öffentlicher Schlüssel kopiert</string>
     <string name="ssh_key_delete_title">SSH-Schlüssel löschen?</string><string name="ssh_key_delete_message">SSH-Projekte können erst nach dem Import eines neuen Schlüssels synchronisiert werden.</string>
     <string name="ssh_key_passphrase_title">Verschlüsselter SSH-Schlüssel</string><string name="ssh_key_passphrase_hint">Passphrase</string><string name="ssh_key_retain_passphrase">Passphrase sicher speichern</string>
     <string name="ssh_key_import_success">SSH-Schlüssel importiert</string><string name="ssh_key_error_malformed">Das gewählte Dokument ist kein gültiger privater SSH-Schlüssel.</string><string name="ssh_key_error_unsupported">Dieser SSH-Schlüsselalgorithmus wird nicht unterstützt.</string><string name="ssh_key_error_passphrase">Die Passphrase ist falsch.</string><string name="ssh_key_error_storage">Der SSH-Schlüssel konnte nicht sicher gespeichert werden.</string><string name="ssh_key_error_read">Das gewählte Dokument konnte nicht gelesen werden.</string><string name="ssh_key_settings_action">Einstellungen öffnen</string>
@@ -96,9 +102,62 @@
     <string name="scheduled_sync_importing">Lokale Änderungen werden importiert…</string>
     <string name="scheduled_sync_synchronizing">Repository wird synchronisiert…</string>
     <string name="scheduled_sync_exporting">Synchronisierte Dateien werden exportiert…</string>
-    <string name="scheduled_sync_failure_transient">Synchronisierung fehlgeschlagen; morgen ist ein neuer Versuch möglich</string>
+    <string name="scheduled_sync_failure_transient">Vorübergehender Sync-Fehler. Tippen Sie auf „Alle synchronisieren“, um es jetzt erneut zu versuchen. Bei aktivierter täglicher Synchronisierung versucht GitSy es möglicherweise zum nächsten geplanten Zeitpunkt erneut.</string>
     <string name="scheduled_sync_failure_authentication">Für die Synchronisierung sind neue Zugangsdaten nötig</string>
     <string name="scheduled_sync_failure_ssh">Die Synchronisierung benötigt SSH-Eingabe</string>
     <string name="scheduled_sync_failure_folder">Die Synchronisierung benötigt Ordnerzugriff</string>
     <string name="scheduled_sync_failure_attention">Die Synchronisierung benötigt Aufmerksamkeit</string>
+    <string name="ssh_key_recovery_title">Nicht verfügbare SSH-Identität ersetzen?</string>
+    <string name="ssh_key_recovery_message">Die vorhandene SSH-Identität kann nicht gelesen werden. Fortfahren erlaubt den Ersatz ohne Wiederherstellung des alten Schlüssels. Abbrechen behält die Daten. Hinterlegen Sie danach den neuen öffentlichen Schlüssel beim Git-Host und entfernen Sie dort bei Bedarf den alten.</string>
+    <string name="widget_sync_title">GitSy-Synchronisierung</string>
+    <string name="widget_sync_description">Alle Projekte synchronisieren, ohne GitSy zu öffnen</string>
+    <string name="widget_sync_action">Alle synchronisieren</string>
+    <string name="widget_sync_running">Synchronisierung…</string>
+    <string name="widget_sync_details">Synchronisierungsdetails</string>
+    <string name="widget_sync_progress">Synchronisierung: %1$d von %2$d fertig</string>
+    <string name="widget_sync_success">Synchronisiert: %1$d Projekte</string>
+    <string name="widget_sync_partial">Erfolgreich: %1$d von %2$d · Details</string>
+    <string name="widget_sync_attention">Aktion nötig · Erfolgreich: %1$d von %2$d</string>
+    <string name="widget_sync_offline">Keine Verbindung. Zum erneuten Versuch tippen.</string>
+    <string name="widget_sync_empty">Keine Projekte · Über Details einrichten</string>
+    <string name="widget_sync_start_failed">Start fehlgeschlagen. Widget-Details öffnen.</string>
+    <string name="widget_sync_interrupted">Synchronisierung unterbrochen. Widget-Details öffnen.</string>
+    <string name="widget_sync_never">Bereit zur Synchronisierung</string>
+    <string name="widget_sync_last_never">Noch kein erfolgreicher Widget-Lauf</string>
+    <string name="widget_sync_last">Widget vollständig: %1$s</string>
+    <string name="widget_sync_recovery">Das Anzeigen dieser Details startet keine Synchronisierung. Korrigieren Sie Zugriff oder Zugangsdaten und starten Sie erneut. Um den Fingerabdruck eines unbekannten SSH-Hosts zu prüfen, öffnen Sie die Projekte und synchronisieren Sie das Projekt manuell. Ein geänderter Hostschlüssel bleibt gesperrt; fragen Sie den Administrator. Hinterlegen Sie einen neuen öffentlichen Schlüssel beim Git-Host.</string>
+    <string name="widget_sync_ssh_unknown">SSH-Host prüfen. Projekte öffnen und manuell synchronisieren, um den Fingerabdruck anzuzeigen.</string>
+    <string name="widget_sync_ssh_changed">SSH-Hostschlüssel geändert. Beim Administrator prüfen; er wurde nicht akzeptiert.</string>
+    <string name="widget_sync_ssh_identity">SSH-Schlüssel nicht verfügbar. In den Einstellungen konfigurieren.</string>
+    <string name="widget_sync_auth">Zugangsdaten in den Projekteinstellungen prüfen.</string>
+    <string name="widget_sync_folder">Ordnerzugriff in den Projekteinstellungen wiederherstellen.</string>
+    <string name="widget_sync_busy">Projekt ist beschäftigt; dieser Auftrag hat es nicht synchronisiert.</string>
+    <string name="widget_sync_removed">Projekt wurde entfernt</string>
+    <string name="widget_sync_failed">Synchronisierung fehlgeschlagen; Netzwerk und Projekteinstellungen prüfen.</string>
+    <string name="widget_sync_project_result">%1$s: %2$s</string>
+    <string name="widget_sync_project">Projekt %1$d</string>
+    <string name="widget_sync_edit">Projekt bearbeiten</string>
+    <string name="widget_sync_open">Projekte öffnen</string>
+    <string name="sync_all_running">Projekte werden synchronisiert</string>
+    <string name="widget_retry">Synchronisierung wiederholen</string>
+    <string name="widget_result_success">Synchronisiert: %1$d Projekte</string>
+    <string name="widget_result_partial">Erfolgreich: %1$d von %2$d. Details prüfen.</string>
+    <string name="widget_result_offline">Keine Verbindung</string>
+    <string name="widget_result_empty">Keine Projekte eingerichtet</string>
+    <string name="widget_result_start_failed">Synchronisierung konnte nicht starten</string>
+    <string name="widget_result_interrupted">Synchronisierung unterbrochen</string>
+    <string name="project_files_metadata">Dateien: %1$d, %2$s</string>
+    <string name="project_last_sync_never">Noch nie synchronisiert</string>
+    <string name="project_status_ready_to_clone">Zum Klonen bereit</string>
+    <string name="project_status_cloning">Wird geklont</string>
+    <string name="project_status_clone_error">Klonfehler</string>
+    <string name="project_status_ready_to_sync">Bereit zum Synchronisieren</string>
+    <string name="project_status_syncing">Synchronisierung läuft</string>
+    <string name="project_status_ready">Bereit</string>
+    <string name="project_status_sync_error">Sync-Fehler</string>
+    <string name="project_status_unknown">Unbekannt</string>
+    <plurals name="project_time_seconds_ago"><item quantity="one">vor %1$d Sek.</item><item quantity="other">vor %1$d Sek.</item></plurals>
+    <plurals name="project_time_minutes_ago"><item quantity="one">vor %1$d Min.</item><item quantity="other">vor %1$d Min.</item></plurals>
+    <plurals name="project_time_hours_ago"><item quantity="one">vor %1$d Std.</item><item quantity="other">vor %1$d Std.</item></plurals>
+    <plurals name="project_time_days_ago"><item quantity="one">vor %1$d Tag</item><item quantity="other">vor %1$d Tagen</item></plurals>
 </resources>

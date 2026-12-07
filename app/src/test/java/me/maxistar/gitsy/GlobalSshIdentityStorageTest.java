@@ -22,7 +22,7 @@ public class GlobalSshIdentityStorageTest {
         root = Files.createTempDirectory("gitsy-global-ssh").toFile();
         TestCipher cipher = new TestCipher();
         identities = new EncryptedFileSshIdentityRepository(new File(root, "identity"), cipher, new Gson());
-        passphrases = new EncryptedFileSshPassphraseRepository(new File(root, "passphrase.enc"), cipher);
+        passphrases = new EncryptedFileSshPassphraseRepository(new File(root, "identity/passphrase.enc"), cipher);
     }
     @After public void tearDown() throws Exception { deleteTree(root); }
 
@@ -42,7 +42,7 @@ public class GlobalSshIdentityStorageTest {
         identities.save(metadata("second"), "second-key".getBytes(StandardCharsets.UTF_8));
         assertEquals("SHA256:second", identities.metadata().getFingerprint());
         assertArrayEquals("second-key".getBytes(StandardCharsets.UTF_8), identities.loadPrivateKey());
-        File[] records = new File(root, "identity").listFiles(file -> file.getName().equals("active"));
+        File[] records = new File(root, "identity").listFiles(file -> file.getName().equals("identity-v2.json"));
         assertNotNull(records); assertEquals(1, records.length);
     }
 

@@ -22,6 +22,13 @@ final class SshGitServerFixture implements AutoCloseable {
     private final Repository repository;
     private final Path hostKey;
     private SshServer server;
+    private int requestedPort;
+    private String authorizedPublicKey;
+
+    void authorizePublicKey(String publicKey) {
+        String[] fields = publicKey.trim().split("\\s+");
+        authorizedPublicKey = fields[0] + " " + fields[1];
+    }
 
     SshGitServerFixture(Repository repository, Path directory) {
         this.repository = repository;
@@ -31,11 +38,12 @@ final class SshGitServerFixture implements AutoCloseable {
     void start() throws IOException {
         server = SshServer.setUpDefaultServer();
         server.setHost("127.0.0.1");
-        server.setPort(0);
+        server.setPort(requestedPort);
         SimpleGeneratorHostKeyProvider hostKeys = new SimpleGeneratorHostKeyProvider(hostKey);
         hostKeys.setAlgorithm("EC");
         server.setKeyPairProvider(hostKeys);
-        server.setPublickeyAuthenticator((username, key, session) -> true);
+        server.setPublickeyAuthenticator((username, key, session) -> authorizedPublicKey == null ||
+                authorizedPublicKey.equals(org.apache.sshd.common.config.keys.PublicKeyEntry.toString(key)));
         server.setCommandFactory((channel, command) -> new GitPackCommand(repository, command));
         server.start();
     }
@@ -45,6 +53,7 @@ final class SshGitServerFixture implements AutoCloseable {
     }
 
     void rotateHostKey() throws IOException {
+        requestedPort = port();
         close();
         Files.deleteIfExists(hostKey);
         start();

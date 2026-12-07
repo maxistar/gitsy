@@ -1,0 +1,5 @@
+RELEASE NOTES (0.1.5)
+
+- Sync all projects from a new home-screen widget. View progress and results, and retry manually after reconnecting.
+- Generate an SSH key in GitSy and copy its public key to your Git host. The private key stays in the app.
+- Sync All is easier to reach, with clearer sync statuses and project-list layout.

@@ -27,3 +27,16 @@ Android instrumentation verifies RSA 3072, Ed25519, and encrypted OpenSSH identi
 - Key bytes and passphrases are byte arrays and are overwritten after tests.
 - RSA uses SHA-2 capable maintained JSch algorithms; obsolete `ssh-rsa` is not enabled as a compatibility override.
 - Apache MINA sshd is a test-server dependency only. It was not selected as the production client because the preferred JSch backend passed dependency, build, D8, RSA, Ed25519, encrypted-key, and host-verification checks.
+
+
+## Generated identity storage and recovery
+
+SSH identity mutations now commit one `files/ssh-identity/identity-v2.json` envelope containing metadata and Keystore-encrypted private-key/passphrase ciphertext. The previous directory layout remains readable and migrates on a successful mutation. Process interruption before atomic rename preserves the previous identity; after rename the new identity is authoritative. Legacy backup recovery never adopts uncommitted staging data. Confirmed recovery can replace unreadable secrets without decrypting them.
+
+Generation belongs to a process-wide operation, so Settings recreation does not start another key pair. Concurrent generation/import/delete/recovery requests cannot mutate the identity while generation is pending. Process death does not automatically restart generation.
+
+The entire SSH directory is excluded from legacy backup, Android 12+ cloud backup, and device transfer. Keys remain installation-bound. Older backups can still contain unreadable ciphertext; replace the identity through the recovery flow and register the replacement public key with the Git host. Remove old authorizations at the host separately when appropriate.
+
+Downgrading to app versions that do not understand v2 storage is unsupported for SSH identities. Preserve app data and reinstall the newer version to regain access; do not create a competing identity using the older version. The application does not provide private-key export or reverse migration.
+
+Validation for this change is recorded in `openspec/changes/archive/2026-11-19-harden-ssh-key-generation/validation.md` at the workspace root. Process-interruption tests do not establish protection against every power-loss or filesystem failure.

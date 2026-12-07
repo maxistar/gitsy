@@ -28,6 +28,18 @@ public class ProjectViewModelCloneRoutingTest {
         CloneWorkspace.deleteRecursively(git.getParentFile());
     }
 
+    @Test public void transientFailureDoesNotBlockManualRetry() throws Exception {
+        File files = temporaryFolder.getRoot();
+        ProjectModel project = project("transient-repository");
+        project.setStatus(ProjectModel.STATUS_SYNC_ERROR);
+        project.setSyncFailureCategory(SyncFailureCategory.TRANSIENT);
+        File git = new File(new File(files, project.getFolderName()), ".git");
+        assertTrue(git.mkdirs() || git.isDirectory());
+
+        assertEquals(ProjectModel.STATUS_TO_SYNC,
+                ProjectViewModel.statusForRequestedSynchronization(files, project));
+    }
+
     private static ProjectModel project(String folderName) {
         ProjectModel project = new ProjectModel("https://example.invalid/repo.git", "user",
                 "token", "content://notes");

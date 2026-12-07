@@ -3,7 +3,7 @@ package me.maxistar.gitsy;
 import java.util.Arrays;
 import java.util.Objects;
 
-/** Validates first and rolls back both global secret slots if replacement cannot finish. */
+/** Validates before committing one atomic production identity; supports injected repositories in tests. */
 public final class SshIdentityImporter {
     private final SshPrivateKeyParser parser;
     private final SshIdentityRepository identities;
@@ -18,9 +18,35 @@ public final class SshIdentityImporter {
 
     public SshIdentityMetadata importKey(byte[] privateKey, byte[] passphrase,
                                          boolean retainPassphrase) throws Exception {
+        return importKey(privateKey, passphrase, retainPassphrase, false);
+    }
+
+    public SshIdentityMetadata recoverKey(byte[] privateKey, byte[] passphrase,
+                                         boolean retainPassphrase) throws Exception {
+        return importKey(privateKey, passphrase, retainPassphrase, true);
+    }
+
+    private SshIdentityMetadata importKey(byte[] privateKey, byte[] passphrase,
+                                          boolean retainPassphrase, boolean recovery) throws Exception {
+        return SshKeyOperation.INSTANCE.mutate(() -> {
+            synchronized (SshIdentityStore.LOCK) {
+                return storeKey(privateKey, passphrase, retainPassphrase, recovery);
+            }
+        });
+    }
+
+    private SshIdentityMetadata storeKey(byte[] privateKey, byte[] passphrase,
+                                         boolean retainPassphrase, boolean recovery) throws Exception {
         SshKeySummary summary = parser.parse(privateKey, passphrase);
         SshIdentityMetadata replacement = new SshIdentityMetadata(summary.getAlgorithm(),
                 summary.getKeySize(), summary.getFingerprint(), summary.isEncrypted());
+        SshIdentityStore store = atomicStore();
+        if (store != null) {
+            store.replace(replacement, privateKey,
+                    summary.isEncrypted() && retainPassphrase ? passphrase : null, recovery);
+            return replacement;
+        }
+        if (recovery) throw new IllegalStateException("Recovery requires atomic storage");
         Snapshot previous = snapshot();
         try {
             identities.save(replacement, privateKey);
@@ -36,8 +62,22 @@ public final class SshIdentityImporter {
     }
 
     public void deleteGlobalIdentity() throws Exception {
-        passphrases.delete();
-        identities.delete();
+        SshKeyOperation.INSTANCE.mutate(() -> {
+            synchronized (SshIdentityStore.LOCK) {
+                SshIdentityStore store = atomicStore();
+                if (store != null) store.delete();
+                else { passphrases.delete(); identities.delete(); }
+            }
+            return null;
+        });
+    }
+
+    private SshIdentityStore atomicStore() {
+        if (!(identities instanceof EncryptedFileSshIdentityRepository) ||
+                !(passphrases instanceof EncryptedFileSshPassphraseRepository)) return null;
+        SshIdentityStore store = ((EncryptedFileSshIdentityRepository) identities).store;
+        SshIdentityStore pass = ((EncryptedFileSshPassphraseRepository) passphrases).store;
+        return store.root.getAbsoluteFile().equals(pass.root.getAbsoluteFile()) ? store : null;
     }
 
     private Snapshot snapshot() throws Exception {

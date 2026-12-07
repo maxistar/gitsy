@@ -72,7 +72,16 @@ public class JschSshCompatibilityTest {
             seed.commit().setMessage("seed").call();
             seed.push().setRemote(remoteDirectory.toURI().toString()).call();
 
-            byte[] privateKey = identity(keyType, passphrase);
+            File identityRoot = temporaryFolder.newFolder("identity-" + keyType);
+            EncryptedFileSshIdentityRepository identities = new EncryptedFileSshIdentityRepository(
+                    identityRoot, SshKeyHardeningTest.CIPHER, new com.google.gson.Gson());
+            SshIdentityImporter importer = new SshIdentityImporter(new SshPrivateKeyParser(), identities,
+                    new EncryptedFileSshPassphraseRepository(new File(identityRoot, "passphrase.enc"),
+                            SshKeyHardeningTest.CIPHER));
+            SshPrivateKeyGenerator.GeneratedKey generated = new SshPrivateKeyGenerator(
+                    new SshPrivateKeyParser(), importer).generateAndStore(keyType);
+            byte[] privateKey = identities.loadPrivateKey();
+            server.authorizePublicKey(generated.getPublicKey());
             RecordingHostKeys hostKeys = new RecordingHostKeys();
             server.start();
             String uri = "ssh://git@127.0.0.1:" + server.port() + "/notes.git";
