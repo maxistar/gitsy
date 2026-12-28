@@ -25,13 +25,19 @@ public class ProjectListRowLayoutTest {
         ProjectModel project = project(SyncFailureCategory.TRANSIENT);
         ProjectAdapter.ProjectViewHolder holder = bind(localized, project);
         layoutAtWidth(holder.itemView, localized, 320);
+        assertEquals("Telefon › … › Работа › Notes", holder.heading.getText().toString());
+        assertTrue(holder.heading.getTypeface().isBold());
+        assertTrue(holder.heading.getTextSize() > holder.repository.getTextSize());
+        assertEquals(project.getRepoUrl(), holder.repository.getText().toString());
+        assertTrue(holder.heading.getBottom() <= holder.repository.getTop());
+        assertTrue(holder.repository.getBottom() <= holder.fullStatusGroup.getTop());
 
         assertEquals(View.GONE, holder.compactStatusRow.getVisibility());
         assertEquals(View.VISIBLE, holder.fullStatusGroup.getVisibility());
         assertTrue(holder.statusFullView.getText().toString().contains("erneut zu versuchen"));
         assertTrue(holder.statusFullView.getLineCount() > 1);
         assertTrue(holder.statusFullView.getBottom() <= holder.filesFullView.getTop());
-        assertTrue(holder.filesFullView.getText().toString().contains("files: 42"));
+        assertTrue(holder.filesFullView.getText().toString().contains("Dateien: 42"));
     }
 
     @Test public void shortReadyStateStaysRightAlignedBesideFileMetadata() {
@@ -42,7 +48,7 @@ public class ProjectListRowLayoutTest {
 
         assertEquals(View.VISIBLE, holder.compactStatusRow.getVisibility());
         assertEquals(View.GONE, holder.fullStatusGroup.getVisibility());
-        assertTrue(holder.statusView.getText().toString().contains("ready"));
+        assertEquals(context.getString(R.string.project_status_ready), holder.statusView.getText().toString());
         assertTrue(holder.statusView.getRight() > holder.filesView.getLeft());
         assertTrue(holder.filesView.getText().toString().contains("files: 42"));
     }
@@ -52,19 +58,35 @@ public class ProjectListRowLayoutTest {
         project.setStatus(ProjectModel.STATUS_SYNC_IN_PROGRESS);
         ProjectAdapter.ProjectViewHolder holder = bind(context, project);
 
-        assertTrue(holder.statusView.getText().toString().contains("sync in progress"));
+        assertEquals(context.getString(R.string.project_status_syncing), holder.statusView.getText().toString());
         assertFalse(holder.statusView.getText().toString().contains("Temporary sync failure"));
         assertEquals(View.GONE, holder.fullStatusGroup.getVisibility());
     }
 
     @Test public void credentialsRecoveryRemainsBelowProjectMetadata() {
         ProjectModel project = project(SyncFailureCategory.AUTHENTICATION);
+        project.folderUri = "content://missing.invalid/tree/123";
         ProjectAdapter.ProjectViewHolder holder = bind(context, project);
         layoutAtWidth(holder.itemView, context, 320);
+        assertEquals(context.getString(R.string.folder_unknown), holder.heading.getText().toString());
+        assertEquals(project.getRepoUrl(), holder.repository.getText().toString());
 
         assertEquals(View.VISIBLE, holder.checkCredentials.getVisibility());
         assertTrue(holder.checkCredentials.getTop() >= holder.filesFullView.getBottom());
         assertTrue(holder.filesFullView.getBottom() >= holder.statusFullView.getBottom());
+    }
+
+    @Test public void cloneProgressBelowFolderAndRemote() {
+        ProjectModel p = project(SyncFailureCategory.NONE);
+        p.setStatus(ProjectModel.STATUS_CLONING);
+        p.setLastSync(0);
+        p.setCloneProgress(new CloneProgress(CloneProgress.Stage.RECEIVING, 37, false));
+        ProjectAdapter.ProjectViewHolder holder = bind(context, p);
+        layoutAtWidth(holder.itemView, context, 320);
+        assertTrue(holder.heading.getText().toString().endsWith("Работа › Notes"));
+        assertEquals(p.getRepoUrl(), holder.repository.getText().toString());
+        assertTrue(holder.statusView.getText().toString().contains("37"));
+        assertFalse(holder.filesView.getText().toString().contains("42"));
     }
 
     private ProjectAdapter.ProjectViewHolder bind(Context themedContext, ProjectModel project) {
@@ -89,7 +111,8 @@ public class ProjectListRowLayoutTest {
 
     private ProjectModel project(SyncFailureCategory failure) {
         ProjectModel project = new ProjectModel("https://example.invalid/repo.git", "user",
-                "secret", "content://folder/tree");
+                "secret", "content://com.android.externalstorage.documents/tree/"
+                        + android.net.Uri.encode("primary:Documents/Very long intermediate directory/Работа/Notes"));
         project.folderName = "project-row";
         project.setStatus(ProjectModel.STATUS_SYNC_ERROR);
         project.setSyncFailureCategory(failure);

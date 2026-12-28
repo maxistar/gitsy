@@ -1,0 +1,5 @@
+RELEASE NOTES (0.1.6)
+
+- The project list now shows the local folder path above each repository URL.
+- Track cloning and sync progress as a percentage. During cloning, you can also see whether GitSy is receiving data, preparing files or copying them.
+- When you start a sync from the widget, the notification shows the current cloning stage and progress.

@@ -60,11 +60,13 @@ public class CloneCoordinatorTest {
     @Test public void exportFailureHappensAfterCloneAndKeepsCloneMetadataClear() {
         List<String> calls = new ArrayList<>();
         ProjectModel project = project();
+        project.setCloneProgress(new CloneProgress(CloneProgress.Stage.EXPORTING, 99, false));
         project.setCloneFailureCategory(CloneFailureCategory.AUTHENTICATION);
         CloneCoordinator.Result result = coordinator(calls, null, new Exception("export")).clone(project);
         assertFalse(result.isSuccess());
         assertEquals(Arrays.asList("state:1", "clone", "state:1", "export", "state:5"), calls);
         assertEquals(CloneFailureCategory.NONE, project.getCloneFailureCategory());
+        assertNull(project.getCloneProgress());
     }
 
     private static CloneCoordinator coordinator(List<String> calls, Exception cloneError,

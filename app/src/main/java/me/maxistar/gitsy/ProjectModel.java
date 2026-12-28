@@ -40,6 +40,9 @@ public class ProjectModel {
 
     SyncFailureCategory syncFailureCategory = SyncFailureCategory.NONE;
 
+    private transient volatile CloneProgress cloneProgress;
+    private transient volatile SyncProgress syncProgress;
+
     public long getLastSync() {
         return lastSync;
     }
@@ -104,6 +107,11 @@ public class ProjectModel {
     public int getStatus() {
         return status;
     }
+
+    CloneProgress getCloneProgress() { return cloneProgress; }
+    void setCloneProgress(CloneProgress cloneProgress) { this.cloneProgress = cloneProgress; }
+    SyncProgress getSyncProgress() { return syncProgress; }
+    void setSyncProgress(SyncProgress syncProgress) { this.syncProgress = syncProgress; }
 
     public void setStatus(int status) {
         this.status = status;

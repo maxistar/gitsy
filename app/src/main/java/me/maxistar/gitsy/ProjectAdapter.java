@@ -17,6 +17,7 @@ public class ProjectAdapter extends RecyclerView.Adapter<ProjectAdapter.ProjectV
     // Keep brief state labels inline; detailed failure guidance gets the full row width.
     private static final int MAX_INLINE_STATUS_LENGTH = 24;
     private List<ProjectModel> projectList;
+    private final FolderLabels labels = new FolderLabels();
     private OnProjectListener onProjectListener;
 
     public interface OnProjectListener {
@@ -45,7 +46,12 @@ public class ProjectAdapter extends RecyclerView.Adapter<ProjectAdapter.ProjectV
     @Override
     public void onBindViewHolder(@NonNull ProjectViewHolder holder, int position) {
         ProjectModel project = projectList.get(position);
-        holder.textView.setText(project.getRepoUrl());
+        String uri = project.getFolderUri();
+        holder.boundUri = uri;
+        holder.repository.setText(project.getRepoUrl());
+        labels.load(holder.itemView.getContext(), uri, label -> {
+            if (java.util.Objects.equals(uri, holder.boundUri)) holder.heading.show(label);
+        });
         String statusText = statusToString(holder.itemView, project);
         String fileMetadata = formatFileMetadata(holder.itemView, project);
         boolean fullWidthStatus = statusText.trim().length() > MAX_INLINE_STATUS_LENGTH;
@@ -98,10 +104,19 @@ public class ProjectAdapter extends RecyclerView.Adapter<ProjectAdapter.ProjectV
     private String statusToString(View view, ProjectModel project) {
         int status = project.getStatus();
         if (status == ProjectModel.STATUS_TO_CLONE) return view.getContext().getString(R.string.project_status_ready_to_clone);
-        if (status == ProjectModel.STATUS_CLONING) return view.getContext().getString(R.string.project_status_cloning);
+        if (status == ProjectModel.STATUS_CLONING) {
+            CloneProgress progress = project.getCloneProgress();
+            return progress == null ? view.getContext().getString(R.string.project_status_cloning)
+                    : CloneProgressText.row(view.getContext(), progress);
+        }
         if (status == ProjectModel.STATUS_CLONING_ERROR) return view.getContext().getString(R.string.project_status_clone_error);
         if (status == ProjectModel.STATUS_TO_SYNC) return view.getContext().getString(R.string.project_status_ready_to_sync);
-        if (status == ProjectModel.STATUS_SYNC_IN_PROGRESS) return view.getContext().getString(R.string.project_status_syncing);
+        if (status == ProjectModel.STATUS_SYNC_IN_PROGRESS) {
+            SyncProgress progress = project.getSyncProgress();
+            return progress == null ? view.getContext().getString(R.string.project_status_syncing)
+                    : view.getContext().getString(R.string.project_status_syncing_progress,
+                    progress.getOverallPercent());
+        }
 
         SyncFailureCategory failure = project.getSyncFailureCategory();
         if (failure != SyncFailureCategory.NONE) {
@@ -130,7 +145,9 @@ public class ProjectAdapter extends RecyclerView.Adapter<ProjectAdapter.ProjectV
     }
 
     static class ProjectViewHolder extends RecyclerView.ViewHolder implements View.OnCreateContextMenuListener {
-        TextView textView;
+        FolderHeading heading;
+        TextView repository;
+        String boundUri;
         TextView statusView;
         TextView filesView;
         TextView statusFullView;
@@ -142,7 +159,8 @@ public class ProjectAdapter extends RecyclerView.Adapter<ProjectAdapter.ProjectV
 
         public ProjectViewHolder(View itemView, OnProjectListener listener) {
             super(itemView);
-            textView = itemView.findViewById(R.id.item_title);
+            heading = itemView.findViewById(R.id.item_title);
+            repository = itemView.findViewById(R.id.item_repository);
             statusView = itemView.findViewById(R.id.item_status);
             filesView = itemView.findViewById(R.id.item_files);
             statusFullView = itemView.findViewById(R.id.item_status_full);
