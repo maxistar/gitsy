@@ -49,7 +49,8 @@ final class CloneProgressTracker implements ProgressMonitor {
             if (normalized.contains("resolv")) {
                 taskOffset = 0;
                 taskSpan = 50;
-            } else if (normalized.contains("check out") || normalized.contains("checkout")) {
+            } else if (normalized.contains("check out") || normalized.contains("checkout")
+                    || normalized.contains("checking out")) {
                 taskOffset = 50;
                 taskSpan = 50;
             } else {
