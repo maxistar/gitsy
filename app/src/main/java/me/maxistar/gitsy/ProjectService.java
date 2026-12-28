@@ -118,7 +118,9 @@ public class ProjectService extends Service {
 
     private void cloneProject(ProjectModel project) {
         CloneCoordinator.Result result = new ProjectCloneRunner(getApplicationContext(), gitService,
-                fileStorageService).clone(project, () -> updateNotification(getString(R.string.widget_sync_running)));
+                fileStorageService).clone(project,
+                () -> updateNotification(getString(R.string.widget_sync_running)),
+                progress -> updateCloneNotification(progress));
         if (!result.isSuccess()) {
             Exception e = result.getError();
             if (postSshAttention(project, e, ProjectModel.STATUS_TO_CLONE)) return;
@@ -159,6 +161,14 @@ public class ProjectService extends Service {
     @SuppressLint("NotificationPermission") // Foreground-service notifications remain visible in Task Manager when notification permission is denied.
     private void updateNotification(String text) {
         notificationBuilder.setContentText(text);
+        notificationBuilder.setProgress(0, 0, false);
+        notificationManager.notify(NOTIFICATION_ID, notificationBuilder.build());
+    }
+
+    @SuppressLint("NotificationPermission")
+    private void updateCloneNotification(CloneProgress progress) {
+        notificationBuilder.setContentText(CloneProgressText.notification(this, progress));
+        notificationBuilder.setProgress(100, progress.getOverallPercent(), progress.isIndeterminate());
         notificationManager.notify(NOTIFICATION_ID, notificationBuilder.build());
     }
 

@@ -59,6 +59,10 @@ public class MainActivity extends AppCompatActivity implements
         viewModel.saveProjects(getApplicationContext());
         adapter.notifyDataSetChanged();
     });
+    private final EventBus.EventListener<ProjectProgressEvent> projectProgress = event -> runOnUiThread(() -> {
+        if (isDestroyed() || adapter == null) return;
+        adapter.notifyDataSetChanged();
+    });
 
     @Override protected void onStart() {
         super.onStart(); screenStarted = true;
@@ -187,6 +191,7 @@ public class MainActivity extends AppCompatActivity implements
         registerForContextMenu(recyclerView);
 
         EventBus.getInstance().subscribe(UpdateListEvent.class, projectUpdates);
+        EventBus.getInstance().subscribe(ProjectProgressEvent.class, projectProgress);
         EventBus.getInstance().subscribe(SshOperationAttentionEvent.class, sshAttentionListener);
 
 
@@ -205,6 +210,7 @@ public class MainActivity extends AppCompatActivity implements
     @Override protected void onDestroy() {
         stopSyncAllAnimation();
         EventBus.getInstance().unsubscribe(UpdateListEvent.class, projectUpdates);
+        EventBus.getInstance().unsubscribe(ProjectProgressEvent.class, projectProgress);
         EventBus.getInstance().unsubscribe(SshOperationAttentionEvent.class, sshAttentionListener);
         super.onDestroy();
     }

@@ -86,7 +86,21 @@ public final class WidgetSyncService extends Service {
         } finally { main.post(this::stopSelf); }
     }
     private WidgetSyncState.Item execute(ProjectModel project) throws Exception {
-        return new WidgetProjectRunner(this, this::checkCancelled).execute(project);
+        return new WidgetProjectRunner(this, this::checkCancelled, progress -> main.post(() -> {
+            if (cancelled) return;
+            NotificationManager manager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            manager.notify(NOTICE, cloneNotification(progress));
+        })).execute(project);
+    }
+
+    private Notification cloneNotification(CloneProgress progress) {
+        return new NotificationCompat.Builder(this, CHANNEL)
+                .setSmallIcon(R.drawable.ic_launcher_foreground)
+                .setContentTitle(getString(R.string.widget_sync_title))
+                .setContentText(CloneProgressText.notification(this, progress))
+                .setProgress(100, progress.getOverallPercent(), progress.isIndeterminate())
+                .setOngoing(true).setOnlyAlertOnce(true)
+                .setContentIntent(SyncAllWidgetProvider.detailsIntent(this)).build();
     }
     private void checkCancelled() {
         if (cancelled || Thread.currentThread().isInterrupted()) throw new IllegalStateException("Widget run stopped");

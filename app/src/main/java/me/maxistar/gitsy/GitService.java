@@ -5,6 +5,7 @@ import android.util.Log;
 
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.errors.GitAPIException;
+import org.eclipse.jgit.lib.ProgressMonitor;
 import org.eclipse.jgit.transport.UsernamePasswordCredentialsProvider;
 
 import java.io.File;
@@ -18,19 +19,29 @@ public class GitService {
     GitService(int networkTimeout) { this.networkTimeout = networkTimeout; }
 
     public void cloneRepository(Context context, ProjectModel project) throws Exception {
+        cloneRepository(context, project, null);
+    }
+
+    void cloneRepository(Context context, ProjectModel project, ProgressMonitor monitor) throws Exception {
         Log.d(TAG, "Start Clone Repo");
         cloneRepositoryInRoot(context.getFilesDir(), project,
-                ServiceLocator.getInstance().getTransportAuthenticationFactory(context));
+                ServiceLocator.getInstance().getTransportAuthenticationFactory(context), monitor);
         Log.d(TAG, "Stop Clone Repo");
     }
 
     void cloneRepositoryInRoot(File filesRoot, ProjectModel project,
                          ProjectTransportAuthenticationFactory authenticationFactory) throws Exception {
+        cloneRepositoryInRoot(filesRoot, project, authenticationFactory, null);
+    }
+
+    void cloneRepositoryInRoot(File filesRoot, ProjectModel project,
+                         ProjectTransportAuthenticationFactory authenticationFactory,
+                         ProgressMonitor monitor) throws Exception {
         CloneWorkspace workspace = new CloneWorkspace(filesRoot, project.getFolderName());
         File staging = null;
         try {
             staging = workspace.begin(UUID.randomUUID().toString());
-            cloneRepository(staging, project, authenticationFactory);
+            cloneRepository(staging, project, authenticationFactory, monitor);
             workspace.promote(staging);
             staging = null;
         } catch (Exception error) {
@@ -54,13 +65,22 @@ public class GitService {
 
     void cloneRepository(File target, ProjectModel project,
                          ProjectTransportAuthenticationFactory authenticationFactory) throws Exception {
+        cloneRepository(target, project, authenticationFactory, null);
+    }
+
+    void cloneRepository(File target, ProjectModel project,
+                         ProjectTransportAuthenticationFactory authenticationFactory,
+                         ProgressMonitor monitor) throws Exception {
         SshConnectionResolution ssh = resolveSsh(project);
         String uri = ssh == null ? project.getRepoUrl() : ssh.getCanonicalUri().toString();
         try (GitTransportAuthentication authentication = ssh == null
                 ? authenticationFactory.create(project, operationId(project, "clone"))
                 : authenticationFactory.create(project, operationId(project, "clone"), ssh)) {
             try {
-                authentication.apply(Git.cloneRepository().setURI(uri).setDirectory(target).setTimeout(networkTimeout)).call();
+                org.eclipse.jgit.api.CloneCommand command = Git.cloneRepository().setURI(uri)
+                        .setDirectory(target).setTimeout(networkTimeout);
+                if (monitor != null) command.setProgressMonitor(monitor);
+                authentication.apply(command).call();
             } catch (Exception error) {
                 authentication.rethrowHostFailure();
                 throw error;

@@ -150,6 +150,11 @@
     <string name="project_last_sync_never">Noch nie synchronisiert</string>
     <string name="project_status_ready_to_clone">Zum Klonen bereit</string>
     <string name="project_status_cloning">Wird geklont</string>
+    <string name="clone_progress_receiving">Repositorydaten empfangen</string>
+    <string name="clone_progress_preparing">Dateien vorbereiten</string>
+    <string name="clone_progress_exporting">Dateien kopieren</string>
+    <string name="project_clone_progress">%1$s · %2$d%%</string>
+    <string name="clone_progress_notification">Klonen: %1$s · %2$d%%</string>
     <string name="project_status_clone_error">Klonfehler</string>
     <string name="project_status_ready_to_sync">Bereit zum Synchronisieren</string>
     <string name="project_status_syncing">Synchronisierung läuft</string>

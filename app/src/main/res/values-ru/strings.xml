@@ -152,6 +152,11 @@
     <string name="project_last_sync_never">Ещё не синхронизирован</string>
     <string name="project_status_ready_to_clone">Готов к клонированию</string>
     <string name="project_status_cloning">Клонирование</string>
+    <string name="clone_progress_receiving">Получение данных Git</string>
+    <string name="clone_progress_preparing">Подготовка файлов</string>
+    <string name="clone_progress_exporting">Копирование файлов</string>
+    <string name="project_clone_progress">%1$s · %2$d%%</string>
+    <string name="clone_progress_notification">Клонирование: %1$s · %2$d%%</string>
     <string name="project_status_clone_error">Ошибка клонирования</string>
     <string name="project_status_ready_to_sync">Готов к синхронизации</string>
     <string name="project_status_syncing">Синхронизация</string>

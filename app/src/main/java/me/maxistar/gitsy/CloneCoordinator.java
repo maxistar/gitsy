@@ -33,12 +33,14 @@ final class CloneCoordinator {
             project.setCloneFailureCategory(CloneFailureCategory.NONE);
             listener.changed(project);
             int totalFiles = export.run(project);
+            project.setCloneProgress(null);
             project.setStatus(ProjectModel.STATUS_READY);
             project.setNumberFiles(totalFiles);
             project.setLastSync(clock.now());
             listener.changed(project);
             return new Result(null);
         } catch (Exception error) {
+            project.setCloneProgress(null);
             project.setStatus(ProjectModel.STATUS_CLONING_ERROR);
             if (error instanceof HttpsCloneException) {
                 project.setCloneFailureCategory(((HttpsCloneException) error).getCategory());

@@ -183,6 +183,11 @@
     <string name="project_last_sync_never">Never synced</string>
     <string name="project_status_ready_to_clone">Ready to clone</string>
     <string name="project_status_cloning">Cloning</string>
+    <string name="clone_progress_receiving">Receiving data</string>
+    <string name="clone_progress_preparing">Preparing files</string>
+    <string name="clone_progress_exporting">Copying files</string>
+    <string name="project_clone_progress">%1$s · %2$d%%</string>
+    <string name="clone_progress_notification">Cloning: %1$s · %2$d%%</string>
     <string name="project_status_clone_error">Clone error</string>
     <string name="project_status_ready_to_sync">Ready to sync</string>
     <string name="project_status_syncing">Syncing</string>

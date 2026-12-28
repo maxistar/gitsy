@@ -150,6 +150,11 @@
     <string name="project_last_sync_never">Mai sincronizzato</string>
     <string name="project_status_ready_to_clone">Pronto per clonare</string>
     <string name="project_status_cloning">Clonazione</string>
+    <string name="clone_progress_receiving">Ricezione dati Git</string>
+    <string name="clone_progress_preparing">Preparazione file</string>
+    <string name="clone_progress_exporting">Copia dei file</string>
+    <string name="project_clone_progress">%1$s · %2$d%%</string>
+    <string name="clone_progress_notification">Clonazione: %1$s · %2$d%%</string>
     <string name="project_status_clone_error">Errore di clonazione</string>
     <string name="project_status_ready_to_sync">Pronto per sincronizzare</string>
     <string name="project_status_syncing">Sincronizzazione in corso</string>

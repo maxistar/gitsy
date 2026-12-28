@@ -12,11 +12,33 @@ final class ProjectCloneRunner {
         this.context = context.getApplicationContext(); this.git = git; this.storage = storage;
     }
     CloneCoordinator.Result clone(ProjectModel project, Runnable progress) {
+        return clone(project, progress, CloneProgress.NONE);
+    }
+
+    CloneCoordinator.Result clone(ProjectModel project, Runnable progress,
+                                  CloneProgress.Listener progressListener) {
+        CloneProgressTracker tracker = new CloneProgressTracker(value -> {
+            project.setCloneProgress(value);
+            if (progressListener != null) progressListener.onProgress(value);
+            EventBus.getInstance().post(new ProjectProgressEvent());
+        });
         return new CloneCoordinator(current -> {
-            progress.run(); git.cloneRepository(context, current);
+            progress.run();
+            tracker.beginClone();
+            git.cloneRepository(context, current, tracker);
         }, current -> {
             progress.run();
-            try { return storage.copyToSaf(context, current.getFolderName(), Uri.parse(current.getFolderUri())); }
+            try {
+                int files = storage.copyToSaf(context, current.getFolderName(), Uri.parse(current.getFolderUri()),
+                        new FileStorageService.CopyToSafProgressListener() {
+                            @Override public void onStart(int totalFiles) { tracker.beginExport(totalFiles); }
+                            @Override public void onProgress(int processedFiles, int totalFiles) {
+                                tracker.updateExport(processedFiles);
+                            }
+                        });
+                tracker.complete();
+                return files;
+            }
             catch (RuntimeException error) { throw new SafAccessException(error); }
         }, System::currentTimeMillis, current -> {
             ProjectRepository.getInstance().saveProjects(context);

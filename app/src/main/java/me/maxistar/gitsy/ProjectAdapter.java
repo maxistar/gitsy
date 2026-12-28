@@ -98,7 +98,11 @@ public class ProjectAdapter extends RecyclerView.Adapter<ProjectAdapter.ProjectV
     private String statusToString(View view, ProjectModel project) {
         int status = project.getStatus();
         if (status == ProjectModel.STATUS_TO_CLONE) return view.getContext().getString(R.string.project_status_ready_to_clone);
-        if (status == ProjectModel.STATUS_CLONING) return view.getContext().getString(R.string.project_status_cloning);
+        if (status == ProjectModel.STATUS_CLONING) {
+            CloneProgress progress = project.getCloneProgress();
+            return progress == null ? view.getContext().getString(R.string.project_status_cloning)
+                    : CloneProgressText.row(view.getContext(), progress);
+        }
         if (status == ProjectModel.STATUS_CLONING_ERROR) return view.getContext().getString(R.string.project_status_clone_error);
         if (status == ProjectModel.STATUS_TO_SYNC) return view.getContext().getString(R.string.project_status_ready_to_sync);
         if (status == ProjectModel.STATUS_SYNC_IN_PROGRESS) return view.getContext().getString(R.string.project_status_syncing);

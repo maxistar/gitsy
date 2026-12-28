@@ -19,6 +19,11 @@ import java.util.TreeMap;
 
 public class FileStorageService {
 
+    interface CopyToSafProgressListener {
+        void onStart(int totalFiles);
+        void onProgress(int processedFiles, int totalFiles);
+    }
+
     private static FileStorageService instance;
 
     public static final String TAG = "GitSyDebug";
@@ -30,12 +35,20 @@ public class FileStorageService {
     }
 
     public int copyToSaf(Context context, String sourceDirName, Uri treeUri) {
+        return copyToSaf(context, sourceDirName, treeUri, null);
+    }
+
+    public int copyToSaf(Context context, String sourceDirName, Uri treeUri,
+                         CopyToSafProgressListener progressListener) {
         CopyToSafResult result = new CopyToSafResult();
+        result.progressListener = progressListener;
         String registryFilename = sourceDirName + ".json";
         loadRegistry(context, registryFilename);
         Log.d(TAG, "Move Files to SAF");
 
         File sourceDir = new File(context.getFilesDir(), sourceDirName);
+        result.totalExportFiles = countExportFiles(sourceDir);
+        if (progressListener != null) progressListener.onStart(result.totalExportFiles);
 
         String documentId = DocumentsContract.getTreeDocumentId(treeUri);
         Uri childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(
@@ -50,6 +63,18 @@ public class FileStorageService {
 
         Log.d(TAG, "Stop Moving Files to SAF");
         return result.totalFilesNumber;
+    }
+
+    private static int countExportFiles(File directory) {
+        File[] children = directory.listFiles();
+        if (children == null) return 0;
+        int count = 0;
+        for (File child : children) {
+            if (".git".equals(child.getName())) continue;
+            if (child.isDirectory()) count += countExportFiles(child);
+            else if (child.isFile()) count++;
+        }
+        return count;
     }
 
     public void copyFromSaf(Context context, Uri treeUri, String destinationDirName) {
@@ -155,9 +180,11 @@ public class FileStorageService {
             if (isFileUnchanged(file, fileInfo)) {
                 // Log.d(TAG, "Skipping unchanged file: " + targetFile.getAbsolutePath());
                 // no changed needed
+                result.fileProcessed();
                 return;
             }
             replaceFileToSaf(context, file, targetDir, fileInfo);
+            result.fileProcessed();
         }
     }
 
@@ -191,6 +218,7 @@ public class FileStorageService {
             fileInfo.setLocalModificationTime(sourceFile.lastModified());
             fileInfo.setSize(sourceFile.length());
             copyFileToSaf(context, sourceFile, targetDir, fileInfo);
+            result.fileProcessed();
         }
         filesRegistryMap.put(filename, fileInfo);
     }
@@ -408,5 +436,14 @@ public class FileStorageService {
 
     static class CopyToSafResult {
         int totalFilesNumber = 0;
+        int totalExportFiles;
+        int processedExportFiles;
+        CopyToSafProgressListener progressListener;
+
+        void fileProcessed() {
+            processedExportFiles++;
+            if (progressListener != null)
+                progressListener.onProgress(processedExportFiles, totalExportFiles);
+        }
     }
 }
