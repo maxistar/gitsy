@@ -198,4 +198,6 @@
     <plurals name="project_time_minutes_ago"><item quantity="one">%1$d min ago</item><item quantity="other">%1$d min ago</item></plurals>
     <plurals name="project_time_hours_ago"><item quantity="one">%1$d hr ago</item><item quantity="other">%1$d hr ago</item></plurals>
     <plurals name="project_time_days_ago"><item quantity="one">%1$d d ago</item><item quantity="other">%1$d d ago</item></plurals>
+    <string name="folder_phone">Phone</string>
+    <string name="folder_unknown">Local folder</string>
 </resources>

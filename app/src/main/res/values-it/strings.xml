@@ -165,4 +165,6 @@
     <plurals name="project_time_minutes_ago"><item quantity="one">%1$d min fa</item><item quantity="other">%1$d min fa</item></plurals>
     <plurals name="project_time_hours_ago"><item quantity="one">%1$d ora fa</item><item quantity="other">%1$d ore fa</item></plurals>
     <plurals name="project_time_days_ago"><item quantity="one">%1$d giorno fa</item><item quantity="other">%1$d giorni fa</item></plurals>
+    <string name="folder_phone">Telefono</string>
+    <string name="folder_unknown">Cartella locale</string>
 </resources>
