@@ -158,6 +158,7 @@
     <string name="project_status_clone_error">Errore di clonazione</string>
     <string name="project_status_ready_to_sync">Pronto per sincronizzare</string>
     <string name="project_status_syncing">Sincronizzazione in corso</string>
+    <string name="project_status_syncing_progress">Sincronizzazione in corso · %1$d%%</string>
     <string name="project_status_ready">Pronto</string>
     <string name="project_status_sync_error">Errore di sincronizzazione</string>
     <string name="project_status_unknown">Sconosciuto</string>

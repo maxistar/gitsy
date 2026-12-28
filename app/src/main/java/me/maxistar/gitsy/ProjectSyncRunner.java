@@ -35,8 +35,13 @@ final class ProjectSyncRunner {
     }
 
     Result synchronize(ProjectModel project, Progress progress) {
+        SyncProgressTracker progressTracker = new SyncProgressTracker(value -> {
+            project.setSyncProgress(value);
+            EventBus.getInstance().post(new ProjectProgressEvent());
+        });
         SyncCoordinator coordinator = new SyncCoordinator(
                 current -> {
+                    progressTracker.beginImport();
                     progress.onPhase(Phase.IMPORT);
                     try {
                         storage.copyFromSaf(context, Uri.parse(current.getFolderUri()),
@@ -45,12 +50,18 @@ final class ProjectSyncRunner {
                         throw new SafAccessException(error);
                     }
                 },
-                current -> { progress.onPhase(Phase.GIT); git.syncRepository(context, current); },
                 current -> {
+                    progressTracker.beginGit();
+                    progress.onPhase(Phase.GIT);
+                    git.syncRepository(context, current, progressTracker);
+                },
+                current -> {
+                    progressTracker.beginExport();
                     progress.onPhase(Phase.EXPORT);
                     try {
                         storage.copyToSaf(context, current.getFolderName(),
                                 Uri.parse(current.getFolderUri()));
+                        progressTracker.complete();
                     } catch (RuntimeException error) {
                         throw new SafAccessException(error);
                     }
@@ -59,10 +70,12 @@ final class ProjectSyncRunner {
                 current -> persistAndNotify());
         SyncCoordinator.Result result = coordinator.synchronize(project);
         if (result.isSuccess()) {
+            project.setSyncProgress(null);
             project.setSyncFailureCategory(SyncFailureCategory.NONE);
             persistAndNotify();
             return Result.success();
         }
+        project.setSyncProgress(null);
         project.setSyncFailureCategory(classifier.classify(result.getError(), project));
         persistAndNotify();
         return Result.failure(result.getError());

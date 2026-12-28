@@ -160,6 +160,7 @@
     <string name="project_status_clone_error">Ошибка клонирования</string>
     <string name="project_status_ready_to_sync">Готов к синхронизации</string>
     <string name="project_status_syncing">Синхронизация</string>
+    <string name="project_status_syncing_progress">Синхронизация · %1$d%%</string>
     <string name="project_status_ready">Готов</string>
     <string name="project_status_sync_error">Ошибка синхронизации</string>
     <string name="project_status_unknown">Неизвестно</string>

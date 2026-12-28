@@ -111,7 +111,12 @@ public class ProjectAdapter extends RecyclerView.Adapter<ProjectAdapter.ProjectV
         }
         if (status == ProjectModel.STATUS_CLONING_ERROR) return view.getContext().getString(R.string.project_status_clone_error);
         if (status == ProjectModel.STATUS_TO_SYNC) return view.getContext().getString(R.string.project_status_ready_to_sync);
-        if (status == ProjectModel.STATUS_SYNC_IN_PROGRESS) return view.getContext().getString(R.string.project_status_syncing);
+        if (status == ProjectModel.STATUS_SYNC_IN_PROGRESS) {
+            SyncProgress progress = project.getSyncProgress();
+            return progress == null ? view.getContext().getString(R.string.project_status_syncing)
+                    : view.getContext().getString(R.string.project_status_syncing_progress,
+                    progress.getOverallPercent());
+        }
 
         SyncFailureCategory failure = project.getSyncFailureCategory();
         if (failure != SyncFailureCategory.NONE) {

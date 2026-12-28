@@ -191,6 +191,7 @@
     <string name="project_status_clone_error">Clone error</string>
     <string name="project_status_ready_to_sync">Ready to sync</string>
     <string name="project_status_syncing">Syncing</string>
+    <string name="project_status_syncing_progress">Syncing · %1$d%%</string>
     <string name="project_status_ready">Ready</string>
     <string name="project_status_sync_error">Sync error</string>
     <string name="project_status_unknown">Unknown</string>

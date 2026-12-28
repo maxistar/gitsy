@@ -63,6 +63,12 @@ public class GitService {
                 ServiceLocator.getInstance().getTransportAuthenticationFactory(context));
     }
 
+    void syncRepository(Context context, ProjectModel project, SyncProgressTracker progress)
+            throws Exception {
+        syncRepository(new File(context.getFilesDir(), project.getFolderName()), project,
+                ServiceLocator.getInstance().getTransportAuthenticationFactory(context), progress);
+    }
+
     void cloneRepository(File target, ProjectModel project,
                          ProjectTransportAuthenticationFactory authenticationFactory) throws Exception {
         cloneRepository(target, project, authenticationFactory, null);
@@ -90,6 +96,12 @@ public class GitService {
 
     void syncRepository(File workingDirectory, ProjectModel project,
                         ProjectTransportAuthenticationFactory authenticationFactory) throws Exception {
+        syncRepository(workingDirectory, project, authenticationFactory, null);
+    }
+
+    void syncRepository(File workingDirectory, ProjectModel project,
+                        ProjectTransportAuthenticationFactory authenticationFactory,
+                        SyncProgressTracker progress) throws Exception {
         SshConnectionResolution ssh = resolveSsh(project);
         try (GitTransportAuthentication authentication = ssh == null
                 ? authenticationFactory.create(project, operationId(project, "sync"))
@@ -102,23 +114,30 @@ public class GitService {
                 git.commit().setMessage("commit message").call();
             }
             try {
-                authentication.apply(git.pull().setRebase(false).setTimeout(networkTimeout)).call();
+                org.eclipse.jgit.api.PullCommand command = git.pull().setRebase(false).setTimeout(networkTimeout);
+                if (progress != null) command.setProgressMonitor(progress.pullMonitor());
+                authentication.apply(command).call();
             } catch (Exception error) {
                 authentication.rethrowHostFailure();
                 throw error;
             }
+            if (progress != null) progress.afterPull();
 
             status = git.status().call();
             if (hasChanges(status)) {
                 git.add().addFilepattern(".").call();
                 git.commit().setMessage("commit, fix conflicts").call();
             }
+            if (progress != null) progress.afterReconciliation();
             try {
-                authentication.apply(git.push().setTimeout(networkTimeout)).call();
+                org.eclipse.jgit.api.PushCommand command = git.push().setTimeout(networkTimeout);
+                if (progress != null) command.setProgressMonitor(progress.pushMonitor());
+                authentication.apply(command).call();
             } catch (Exception error) {
                 authentication.rethrowHostFailure();
                 throw error;
             }
+            if (progress != null) progress.afterPush();
         }
     }
 
