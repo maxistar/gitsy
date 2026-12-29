@@ -48,27 +48,17 @@ The executable sources of truth are [`release-config.json`](release-config.json)
 - [Publish Tagged Android Release](.github/workflows/android-release.yml)
 - [Sync Released Master to Dev](.github/workflows/sync-master-to-dev.yml)
 
-#### 1. Prepare a release branch
+#### 1. Prepare a release candidate
 
-Regular releases use `release/<versionName>` branches based on `dev`:
+Keep `dev` as the normal development branch. A release candidate may be prepared directly on `dev` or on an optional `release/<versionName>` or `hotfix/<versionName>` branch. The source branch name does not trigger a release; the version metadata and changelogs do.
 
 ```bash
 git fetch origin dev master --tags
 git switch dev
 git pull --ff-only origin dev
-git switch -c release/0.1.4
 ```
 
-Hotfixes use `hotfix/<versionName>` branches based on `master`:
-
-```bash
-git fetch origin master --tags
-git switch master
-git pull --ff-only origin master
-git switch -c hotfix/0.1.4
-```
-
-Choose a new SemVer `versionName`. Increase `versionCode` in [`app/build.gradle`](app/build.gradle); it must be greater than the version code in every previous `v*` release tag. Update both values before running the validation commands.
+Choose a new SemVer `versionName` and increase `versionCode` in [`app/build.gradle`](app/build.gradle). The code must be greater than the version code in every previous `v*` release tag. Update both values before running the validation commands.
 
 #### 2. Prepare and validate release metadata
 
@@ -93,13 +83,13 @@ python3 -m unittest scripts/test_release_tool.py
 ./gradlew :app:testDebugUnitTest :app:assembleRelease :app:bundleRelease --no-daemon
 ```
 
-`validate` checks SemVer, the branch name and base branch, a strictly increasing `versionCode`, an unused tag name, and non-empty non-placeholder changelogs. The release PR must target `master`.
+`validate` checks SemVer, a strictly increasing `versionCode`, tag identity, and non-empty non-placeholder changelogs. The PR must target `master`; its source branch may be `dev`, `release/*`, `hotfix/*`, or another reviewed branch.
 
-#### 3. Open and merge the release PR
+#### 3. Open and merge the PR
 
-Open a PR from `release/<versionName>` or `hotfix/<versionName>` into `master`. The release-specific workflow validates the metadata and builds release APK/AAB artifacts. Merge only after the repository's required checks and reviews pass.
+Open a PR targeting `master`. If the PR contains no new valid version and localized release notes, merging it is a normal no-op for release automation. If it contains a new valid candidate, the release-specific workflow validates the metadata and builds release APK/AAB artifacts. Merge only after the repository's required checks and reviews pass.
 
-Do not create the release tag manually. After a qualifying PR is merged, `Create Android Release` verifies the merge identity and required checks, then creates one annotated immutable tag named `v<versionName>`.
+Do not create the release tag manually. After a qualifying commit is merged into `master`, `Create Android Release` evaluates the version and changelogs, then creates one annotated immutable tag named `v<versionName>` on that exact commit using the trusted `master` push trigger.
 
 #### 4. Publish the release
 
@@ -131,7 +121,9 @@ Configure these GitHub Actions secrets:
 
 `GOOGLE_PLAY_SERVICE_ACCOUNT` contains the compact service-account JSON encoded as base64. The service account must have access to the `me.maxistar.gitsy` Play Console app, the **Google Play Android Developer API** must be enabled, and the `alpha` closed-testing track must exist. The workflows decode signing and service-account material only into temporary runner files; do not commit or paste these values into the repository.
 
-### Recovery for an existing immutable tag
+### Release recovery
+
+If the version is already on `master` but tag creation did not complete, manually run **Create Android Release** and provide the exact `master` commit SHA. The workflow re-evaluates the version and notes; do not edit the version again.
 
 If tag creation succeeded but publication did not complete, manually run **Publish Tagged Android Release** from GitHub Actions and provide the existing immutable tag, for example `v0.1.4`. The workflow validates the annotated tag and its release identity before publishing. If a complete GitHub Release already exists, it downloads the assets and verifies `SHA256SUMS` instead of replacing them.
 

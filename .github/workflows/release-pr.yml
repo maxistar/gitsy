@@ -9,18 +9,24 @@ permissions:
 
 jobs:
   validate:
-    if: startsWith(github.head_ref, 'release/') || startsWith(github.head_ref, 'hotfix/')
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: ${{ github.head_ref }}
           fetch-depth: 0
+      - name: Classify release candidate
+        id: candidate
+        run: |
+          RESULT=$(python3 scripts/release_tool.py candidate --ref HEAD)
+          printf '%s\n' "$RESULT"
+          echo "status=$(printf '%s' "$RESULT" | python3 -c 'import json,sys; print(json.load(sys.stdin)["status"])')" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@v5
+        if: steps.candidate.outputs.status == 'candidate'
         with:
           distribution: temurin
           java-version: "17"
       - name: Configure Android SDK
+        if: steps.candidate.outputs.status == 'candidate'
         run: |
           ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
@@ -36,15 +42,20 @@ jobs:
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           (set +o pipefail; yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null)
       - name: Install Android SDK packages
+        if: steps.candidate.outputs.status == 'candidate'
         run: sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
       - uses: gradle/actions/setup-gradle@v6
+        if: steps.candidate.outputs.status == 'candidate'
       - name: Validate release metadata
+        if: steps.candidate.outputs.status == 'candidate'
         run: |
-          python3 scripts/release_tool.py validate
+          python3 scripts/release_tool.py validate --skip-branch
           python3 -m unittest scripts/test_release_tool.py
       - name: Build release artifacts
+        if: steps.candidate.outputs.status == 'candidate'
         run: ./gradlew :app:assembleRelease :app:bundleRelease --no-daemon
       - name: Verify release artifact identity
+        if: steps.candidate.outputs.status == 'candidate'
         run: |
           VERSION=$(python3 scripts/release_tool.py metadata | python3 -c 'import json,sys; print(json.load(sys.stdin)["versionName"])')
           python3 - "$VERSION" <<'PY'
@@ -53,7 +64,7 @@ jobs:
           assert data["elements"][0]["versionName"] == sys.argv[1]
           PY
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.candidate.outputs.status == 'candidate'
         with:
           name: release-pr-validation
           path: |

@@ -49,17 +49,57 @@ class ReleaseToolTest(unittest.TestCase):
         with self.assertRaises(tool.ReleaseError):
             tool.validate_history(tool.Version("1.0.0", 4), {"tagPrefix": "v"}, allow_tag=False)
 
+    def candidate_config(self):
+        return {
+            "tagPrefix": "v",
+            "englishLocale": "en-US",
+            "metadataRoot": "metadata",
+            "requiredLocales": ["en-US", "ru-RU"],
+            "placeholderMarkers": ["TODO"],
+            "playTrack": "alpha",
+        }
+
     @patch.object(tool, "validate_notes")
-    @patch.object(tool, "validate_history")
-    @patch.object(tool, "run")
+    @patch.object(tool, "historical_versions", return_value=[tool.Version("0.9.0", 4)])
+    @patch.object(tool, "ref_exists", return_value=False)
     @patch.object(tool, "version", return_value=tool.Version("1.2.3", 6))
-    def test_candidate_requires_matching_branch_and_merge_commit(self, _version, run, _history, _notes):
-        run.side_effect = lambda *args, **kwargs: "merge deadbeef parent" if args[:3] == ("git", "rev-list", "--parents") else ""
-        cfg = {"branches": {"stable": "master", "releasePrefix": "release/", "hotfixPrefix": "hotfix/"}, "tagPrefix": "v", "englishLocale": "en-US", "metadataRoot": "m", "requiredLocales": [], "placeholderMarkers": []}
-        result = tool.candidate("release/1.2.3", "master", "deadbeef", True, cfg)
+    @patch.object(tool, "run", return_value="commit")
+    def test_candidate_accepts_squash_commit_without_source_branch(self, _run, _version, _exists, _history, _notes):
+        result = tool.candidate("squashed-commit", self.candidate_config())
+        self.assertEqual(result["status"], "candidate")
         self.assertEqual(result["tag"], "v1.2.3")
-        with self.assertRaises(tool.ReleaseError):
-            tool.candidate("release/1.2.2", "master", "deadbeef", True, cfg)
+        self.assertEqual(result["commit"], "squashed-commit")
+
+    @patch.object(tool, "version")
+    @patch.object(tool, "ref_exists", return_value=True)
+    @patch.object(tool, "run", return_value="commit")
+    def test_candidate_is_noop_when_matching_tag_exists(self, _run, _exists, version):
+        version.side_effect = lambda ref=None: tool.Version("1.2.3", 6)
+        result = tool.candidate("master-head", self.candidate_config())
+        self.assertEqual(result["status"], "noop")
+        self.assertEqual(result["reason"], "tag-exists")
+
+    @patch.object(tool, "version")
+    @patch.object(tool, "ref_exists", return_value=True)
+    @patch.object(tool, "run", return_value="commit")
+    def test_candidate_rejects_conflicting_existing_tag(self, _run, _exists, version):
+        version.side_effect = lambda ref=None: tool.Version("1.2.3", 7 if ref == "master-head" else 6)
+        with self.assertRaisesRegex(tool.ReleaseError, "already exists"):
+            tool.candidate("master-head", self.candidate_config())
+
+    @patch.object(tool, "validate_notes", side_effect=tool.ReleaseError("missing changelog"))
+    @patch.object(tool, "historical_versions", return_value=[tool.Version("0.9.0", 4)])
+    @patch.object(tool, "ref_exists", return_value=False)
+    @patch.object(tool, "version", return_value=tool.Version("1.2.3", 6))
+    @patch.object(tool, "run", return_value="commit")
+    def test_candidate_rejects_missing_notes(self, _run, _version, _exists, _history, _notes):
+        with self.assertRaisesRegex(tool.ReleaseError, "missing changelog"):
+            tool.candidate("master-head", self.candidate_config())
+
+    @patch.object(tool, "run", return_value="tree")
+    def test_candidate_requires_a_commit_ref(self, _run):
+        with self.assertRaisesRegex(tool.ReleaseError, "must resolve to a commit"):
+            tool.candidate("not-a-commit", self.candidate_config())
 
 
 if __name__ == "__main__":

@@ -31,8 +31,9 @@
     <string name="token_note">* Please note gitlab/github does not use username passwords. Please use access tokens instead.</string>
     <string name="https_note">** At the moment only HTTPS git urls are supported. Follow the guide of how to create gitlab/github repository accessed with username/password.</string>
 
-    <string name="application_was_stopped">Application was stopped</string>
-    <string name="application_was_stopped_message">Looks like application was stopped during synchronization process, this could cause unexpected results, please keep application open during synchronization!</string>
+    <string name="application_was_stopped">Synchronization interrupted</string>
+    <string name="application_was_stopped_message">Some project synchronization did not finish. You can reset the interrupted project status and start it again. Synchronization through a background service can continue while this screen is closed.</string>
+    <string name="application_recovery_reset">Reset interrupted status</string>
 
     <string name="startup_sync_settings_menu">Startup synchronization</string>
     <string name="startup_sync_settings_title">Startup synchronization</string>

@@ -35,7 +35,7 @@ public final class ScheduledProjectSyncWorker extends Worker {
                 .shouldRun(project, triggerTime)) return Result.success();
 
         ProjectExecutionGate gate = ServiceLocator.getInstance().getProjectExecutionGate();
-        if (!gate.tryAcquire(projectId)) return Result.success();
+        if (!gate.tryAcquire(projectId, ProjectExecutionGate.Source.SCHEDULED)) return Result.success();
         try {
             createChannel();
             notificationId = ScheduledSyncConstants.NOTIFICATION_ID_BASE

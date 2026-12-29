@@ -31,8 +31,9 @@
     <string name="token_note">* Nota che GitLab/GitHub non usano combinazioni nome utente e password. Usa invece i token di accesso.</string>
     <string name="https_note">** Al momento sono supportati solo URL HTTPS dei repository. Segui la guida su come creare un repository GitLab/GitHub accessibile con nome utente/password.</string>
 
-    <string name="application_was_stopped">L\'applicazione è stata arrestata</string>
-    <string name="application_was_stopped_message">Sembra che l\'applicazione sia stata arrestata durante la sincronizzazione. Questo potrebbe causare risultati imprevisti, tieni l\'applicazione aperta durante la sincronizzazione!</string>
+    <string name="application_was_stopped">Sincronizzazione interrotta</string>
+    <string name="application_was_stopped_message">La sincronizzazione di alcuni progetti non è terminata. Puoi reimpostare il loro stato interrotto e avviare di nuovo la sincronizzazione. La sincronizzazione in background può continuare anche quando questa schermata è chiusa.</string>
+    <string name="application_recovery_reset">Reimposta stato interrotto</string>
     <string name="startup_sync_settings_menu">Sincronizzazione all’avvio</string>
     <string name="startup_sync_settings_title">Sincronizzazione all’avvio</string>
     <string name="startup_sync_explanation">Scegli se sincronizzare automaticamente i progetti all’avvio di GitSy.</string>

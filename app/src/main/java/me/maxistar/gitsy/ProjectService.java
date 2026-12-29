@@ -13,6 +13,8 @@ import android.os.Looper;
 import android.widget.Toast;
 
 import java.util.List;
+import java.util.ArrayList;
+import java.util.UUID;
 
 public class ProjectService extends Service {
     private static final int NOTIFICATION_ID = 100;
@@ -72,15 +74,25 @@ public class ProjectService extends Service {
 
     private void performTaskAndUpdateNotification() {
         started = true;
+        ProjectExecutionGate gate = ServiceLocator.getInstance().getProjectExecutionGate();
+        String batchId = UUID.randomUUID().toString();
+        gate.beginBatch(batchId, ProjectExecutionGate.Source.MANUAL);
         EventBus.getInstance().post(new ProjectWorkChangedEvent());
         new Thread(() -> {
             try {
                 ProjectRepository repository = ProjectRepository.getInstance();
                 List<ProjectModel> projects = repository.getProjects();
-                ProjectExecutionGate gate = ServiceLocator.getInstance().getProjectExecutionGate();
+                List<String> queued = new ArrayList<>();
+                for (ProjectModel project : projects) {
+                    if (project.getStatus() == ProjectModel.STATUS_TO_CLONE
+                            || project.getStatus() == ProjectModel.STATUS_TO_SYNC) {
+                        queued.add(project.getFolderName());
+                    }
+                }
+                gate.setBatchProjects(batchId, queued);
 
                 for (ProjectModel project : projects) {
-                    if (!gate.tryAcquire(project.getFolderName())) continue;
+                    if (!gate.tryAcquire(project.getFolderName(), ProjectExecutionGate.Source.MANUAL, batchId)) continue;
                     try {
                         if (project.getStatus() == ProjectModel.STATUS_TO_CLONE) cloneProject(project);
                         if (project.getStatus() == ProjectModel.STATUS_TO_SYNC) syncProject(project);
@@ -92,6 +104,7 @@ public class ProjectService extends Service {
                 stopSelf();
                 ServiceLocator.getInstance().getWakeLockService().releaseLock();
                 started = false;
+                gate.finishBatch(batchId);
                 EventBus.getInstance().post(new ProjectWorkChangedEvent());
             }
         }).start();

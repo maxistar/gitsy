@@ -43,4 +43,32 @@ public class ProjectExecutionGateTest {
         release.countDown(); first.join(5000);
         assertTrue(gate.tryAcquire("shared"));
     }
+
+    @Test public void batchSnapshotTracksPendingProjectsAndSource() {
+        ProjectExecutionGate gate = new ProjectExecutionGate();
+        gate.beginBatch("widget-run", ProjectExecutionGate.Source.WIDGET);
+        assertTrue(gate.snapshot().hasUnscopedBatch());
+        gate.setBatchProjects("widget-run", java.util.Collections.singleton("notes"));
+
+        ProjectOperationSnapshot snapshot = gate.snapshot();
+        assertTrue(snapshot.owns("notes"));
+        assertFalse(snapshot.owns("other"));
+        assertEquals(ProjectExecutionGate.Source.WIDGET, snapshot.sourceOf("notes"));
+        assertTrue(gate.tryAcquire("notes", ProjectExecutionGate.Source.WIDGET, "widget-run"));
+        assertFalse(gate.tryAcquire("notes", ProjectExecutionGate.Source.MANUAL));
+
+        gate.release("notes");
+        gate.finishBatch("widget-run");
+        assertFalse(gate.snapshot().owns("notes"));
+        assertFalse(gate.hasActiveOperations());
+    }
+
+    @Test public void pendingBatchPreventsRecoveryLeaseForOwnedProject() {
+        ProjectExecutionGate gate = new ProjectExecutionGate();
+        gate.beginBatch("manual-run", ProjectExecutionGate.Source.MANUAL);
+        gate.setBatchProjects("manual-run", java.util.Collections.singleton("notes"));
+
+        assertFalse(gate.tryAcquire("notes", ProjectExecutionGate.Source.RECOVERY));
+        assertTrue(gate.tryAcquire("notes", ProjectExecutionGate.Source.MANUAL, "manual-run"));
+    }
 }
