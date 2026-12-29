@@ -46,8 +46,8 @@ final class ProjectSyncRunner {
                     try {
                         storage.copyFromSaf(context, Uri.parse(current.getFolderUri()),
                                 current.getFolderName());
-                    } catch (RuntimeException error) {
-                        throw new SafAccessException(error);
+                    } catch (Exception error) {
+                        throw SafAccessException.wrapIfAccessFailure(error);
                     }
                 },
                 current -> {
@@ -62,8 +62,8 @@ final class ProjectSyncRunner {
                         storage.copyToSaf(context, current.getFolderName(),
                                 Uri.parse(current.getFolderUri()));
                         progressTracker.complete();
-                    } catch (RuntimeException error) {
-                        throw new SafAccessException(error);
+                    } catch (Exception error) {
+                        throw SafAccessException.wrapIfAccessFailure(error);
                     }
                 },
                 System::currentTimeMillis,

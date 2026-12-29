@@ -3,6 +3,7 @@ package me.maxistar.gitsy;
 import android.content.Context;
 import android.net.Uri;
 import android.provider.DocumentsContract;
+import android.util.AtomicFile;
 import android.util.Log;
 
 import androidx.documentfile.provider.DocumentFile;
@@ -34,12 +35,12 @@ public class FileStorageService {
     public FileStorageService() {
     }
 
-    public int copyToSaf(Context context, String sourceDirName, Uri treeUri) {
+    public int copyToSaf(Context context, String sourceDirName, Uri treeUri) throws IOException {
         return copyToSaf(context, sourceDirName, treeUri, null);
     }
 
     public int copyToSaf(Context context, String sourceDirName, Uri treeUri,
-                         CopyToSafProgressListener progressListener) {
+                         CopyToSafProgressListener progressListener) throws IOException {
         CopyToSafResult result = new CopyToSafResult();
         result.progressListener = progressListener;
         String registryFilename = sourceDirName + ".json";
@@ -57,6 +58,9 @@ public class FileStorageService {
         );
 
         DocumentFile pickedDir = DocumentFile.fromTreeUri(context, childrenUri);
+        if (pickedDir == null) {
+            throw new SafAccessException(new IOException("Selected SAF directory is unavailable"));
+        }
 
         transferChangesRecursivelyToSaf(context, sourceDir, pickedDir, localRegistry.rootEntry.getFiles(), result);
         saveLocalRegistry(context, registryFilename);
@@ -65,9 +69,9 @@ public class FileStorageService {
         return result.totalFilesNumber;
     }
 
-    private static int countExportFiles(File directory) {
+    private static int countExportFiles(File directory) throws IOException {
         File[] children = directory.listFiles();
-        if (children == null) return 0;
+        if (children == null) throw new IOException("Could not list local directory: " + directory);
         int count = 0;
         for (File child : children) {
             if (".git".equals(child.getName())) continue;
@@ -77,7 +81,7 @@ public class FileStorageService {
         return count;
     }
 
-    public void copyFromSaf(Context context, Uri treeUri, String destinationDirName) {
+    public void copyFromSaf(Context context, Uri treeUri, String destinationDirName) throws IOException {
         String registryFilename = destinationDirName + ".json";
         loadRegistry(context, registryFilename);
         Log.d(TAG, "Move Files from SAF");
@@ -106,20 +110,22 @@ public class FileStorageService {
         registryFile.delete();
     }
 
-    private void loadRegistry(Context context, String registryFilename) {
+    private void loadRegistry(Context context, String registryFilename) throws IOException {
         Log.d(TAG, "load registry");
         File localDir = new File(context.getFilesDir(), registryFilename);
         localRegistry = FileRegistry.loadRegistryFromFile(localDir);
     }
 
-    private void saveLocalRegistry(Context context, String registryFilename) {
+    private void saveLocalRegistry(Context context, String registryFilename) throws IOException {
         File localDir = new File(context.getFilesDir(), registryFilename);
         FileRegistry.saveRegistryToFile(localRegistry, localDir);
     }
 
-    private void transferChangesRecursivelyToSaf(Context context, File sourceDir, DocumentFile targetDir, TreeMap<String, FileInfoEntry> filesRegistryMap, CopyToSafResult result) {
+    private void transferChangesRecursivelyToSaf(Context context, File sourceDir, DocumentFile targetDir,
+            TreeMap<String, FileInfoEntry> filesRegistryMap, CopyToSafResult result) throws IOException {
 
         File[] files = sourceDir.listFiles();
+        if (files == null) throw new IOException("Could not list local directory: " + sourceDir);
 
         Arrays.sort(files, Comparator.comparing(File::getName));
 
@@ -137,7 +143,7 @@ public class FileStorageService {
             }
             if (j == files.length) {
                 // remove file
-                handleRemovingToSaf(registry[i].getName(), targetDir, filesRegistryMap);
+                handleRemovingToSaf(context, registry[i].getName(), targetDir, filesRegistryMap);
                 i++;
                 continue;
             }
@@ -147,7 +153,7 @@ public class FileStorageService {
                     handleAddingToSaf(context, files[j], targetDir, filesRegistryMap, result);
                     j++;
                 } else {
-                    handleRemovingToSaf(registry[i].getName(), targetDir, filesRegistryMap);
+                    handleRemovingToSaf(context, registry[i].getName(), targetDir, filesRegistryMap);
                     i++;
                 }
 
@@ -160,7 +166,8 @@ public class FileStorageService {
         }
     }
 
-    private void handleChangesToSaf(Context context, File file, DocumentFile targetDir, FileInfoEntry fileInfo, CopyToSafResult result) {
+    private void handleChangesToSaf(Context context, File file, DocumentFile targetDir,
+            FileInfoEntry fileInfo, CopyToSafResult result) throws IOException {
         String filename = fileInfo.getName();
         if (".git".equals(filename)) {
             return;
@@ -172,7 +179,14 @@ public class FileStorageService {
                     targetDir.getUri(),
                     fileInfo.getDocumentID());
             DocumentFile targetFile = DocumentFile.fromTreeUri(context, fileUri);
-
+            // This entry was recorded as a directory in our transfer registry. Avoid
+            // DocumentFile.exists()/isDirectory() here: both query the SAF provider,
+            // and some providers return a null Cursor during a transient query failure.
+            // Treating that as "unavailable" incorrectly turns a provider I/O issue
+            // (for example while syncing .obsidian) into a folder-access failure.
+            if (targetFile == null) {
+                throw new IOException("Tracked SAF directory is unavailable: " + filename);
+            }
 
             transferChangesRecursivelyToSaf(context, file, targetFile, fileInfo.getFiles(), result);
         } else if (file.isFile()) {
@@ -188,18 +202,18 @@ public class FileStorageService {
         }
     }
 
-    private void handleRemovingToSaf(String filename, DocumentFile targetDir, TreeMap<String, FileInfoEntry> filesRegistryMap) {
-        DocumentFile targetFile = targetDir.findFile(filename);
-        // File targetFile = new File(targetDir, filename);
-        if (targetFile.isDirectory()) {
-            deleteDirectoryRecursively(targetFile);
-        } else {
-            targetFile.delete();
+    private void handleRemovingToSaf(Context context, String filename, DocumentFile targetDir,
+            TreeMap<String, FileInfoEntry> filesRegistryMap) throws IOException {
+        DocumentFile targetFile = findSafChild(context, targetDir, filename);
+        if (targetFile != null) {
+            if (targetFile.isDirectory()) deleteDirectoryRecursively(context, targetFile);
+            else if (!targetFile.delete()) throw new IOException("Could not delete SAF document: " + filename);
         }
         filesRegistryMap.remove(filename);
     }
 
-    private void handleAddingToSaf(Context context, File sourceFile, DocumentFile targetDir, TreeMap<String, FileInfoEntry> filesRegistryMap, CopyToSafResult result) {
+    private void handleAddingToSaf(Context context, File sourceFile, DocumentFile targetDir,
+            TreeMap<String, FileInfoEntry> filesRegistryMap, CopyToSafResult result) throws IOException {
         String filename = sourceFile.getName();
         if (".git".equals(filename)) {
             return;
@@ -208,65 +222,104 @@ public class FileStorageService {
         FileInfoEntry fileInfo;
         if (sourceFile.isDirectory()) {
             fileInfo = new FileInfoEntry(filename, FileInfoEntry.NODE_FOLDER);
-            // should we put it inside?
-            DocumentFile subDir = targetDir.createDirectory(filename);
+            DocumentFile subDir;
+            try {
+                subDir = targetDir.createDirectory(filename);
+            } catch (RuntimeException createError) {
+                subDir = findSafChild(context, targetDir, filename);
+                if (subDir == null) throw new IOException("Could not create SAF directory: " + filename, createError);
+            }
+            if (subDir == null) subDir = findSafChild(context, targetDir, filename);
+            if (subDir == null || !subDir.isDirectory()) {
+                throw new IOException("Could not create SAF directory: " + filename);
+            }
             fileInfo.setDocumentID(DocumentsContract.getDocumentId(subDir.getUri()));
             transferChangesRecursivelyToSaf(context, sourceFile, subDir, fileInfo.getFiles(), result);
         } else {
             result.totalFilesNumber++;
             fileInfo = new FileInfoEntry(filename, FileInfoEntry.NODE_FILE);
-            fileInfo.setLocalModificationTime(sourceFile.lastModified());
-            fileInfo.setSize(sourceFile.length());
             copyFileToSaf(context, sourceFile, targetDir, fileInfo);
             result.fileProcessed();
         }
         filesRegistryMap.put(filename, fileInfo);
     }
 
-    private void copyFileToSaf(Context context, File sourceFile, DocumentFile targetDir, FileInfoEntry fileInfo) {
+    private void copyFileToSaf(Context context, File sourceFile, DocumentFile targetDir,
+            FileInfoEntry fileInfo) throws IOException {
         String filename = fileInfo.getName();
+        DocumentFile targetFile = null;
         try {
-            // Create a new file in the SAF target directory
-            DocumentFile newFile = targetDir.createFile("application/octet-stream", filename);
-            if (newFile != null) {
-                try (InputStream in = new FileInputStream(sourceFile);
-                     OutputStream out = context.getContentResolver().openOutputStream(newFile.getUri())) {
-                    byte[] buffer = new byte[BUFFER_SIZE];
-                    int len;
-                    while ((len = in.read(buffer)) > 0) {
-                        out.write(buffer, 0, len);
-                    }
-                }
-                fileInfo.setDocumentID(DocumentsContract.getDocumentId(newFile.getUri()));
-                fileInfo.setSafModificationTime(newFile.lastModified());
+            targetFile = targetDir.createFile("application/octet-stream", filename);
+        } catch (RuntimeException createError) {
+            targetFile = findSafChild(context, targetDir, filename);
+            if (targetFile == null) throw new IOException("Could not create SAF document: " + filename, createError);
+        }
+        if (targetFile == null) targetFile = findSafChild(context, targetDir, filename);
+        if (targetFile == null || targetFile.isDirectory()) {
+            throw new IOException("Could not create SAF document: " + filename);
+        }
+        copyLocalFileToSaf(context, sourceFile, targetFile);
+        fileInfo.setDocumentID(DocumentsContract.getDocumentId(targetFile.getUri()));
+        fileInfo.setLocalModificationTime(sourceFile.lastModified());
+        fileInfo.setSize(sourceFile.length());
+        fileInfo.setSafModificationTime(targetFile.lastModified());
+    }
+
+    private void replaceFileToSaf(Context context, File sourceFile, DocumentFile targetDir,
+            FileInfoEntry fileInfo) throws IOException {
+        String filename = fileInfo.getName();
+        DocumentFile targetFile = trackedSafDocument(context, targetDir, fileInfo);
+        if (targetFile == null) targetFile = findSafChild(context, targetDir, filename);
+        if (targetFile == null) {
+            try {
+                targetFile = targetDir.createFile("application/octet-stream", filename);
+            } catch (RuntimeException createError) {
+                targetFile = findSafChild(context, targetDir, filename);
+                if (targetFile == null) throw new IOException("Could not create replacement SAF document: " + filename, createError);
             }
-        } catch (IOException e) {
-            e.printStackTrace();
+        }
+        if (targetFile == null || targetFile.isDirectory()) {
+            throw new IOException("Could not create replacement SAF document: " + filename);
+        }
+        copyLocalFileToSaf(context, sourceFile, targetFile);
+        fileInfo.setDocumentID(DocumentsContract.getDocumentId(targetFile.getUri()));
+        fileInfo.setLocalModificationTime(sourceFile.lastModified());
+        fileInfo.setSize(sourceFile.length());
+        fileInfo.setSafModificationTime(targetFile.lastModified());
+    }
+
+    private void copyLocalFileToSaf(Context context, File sourceFile, DocumentFile targetFile)
+            throws IOException {
+        try (InputStream in = new FileInputStream(sourceFile);
+             OutputStream out = context.getContentResolver().openOutputStream(targetFile.getUri(), "wt")) {
+            if (out == null) throw new IOException("Could not open SAF output stream: " + targetFile.getName());
+            byte[] buffer = new byte[BUFFER_SIZE];
+            int len;
+            while ((len = in.read(buffer)) != -1) out.write(buffer, 0, len);
         }
     }
 
-    private void replaceFileToSaf(Context context, File sourceFile, DocumentFile targetDir, FileInfoEntry fileInfo) {
-        String filename = fileInfo.getName();
-        try {
-            // Create a new file in the SAF target directory
-            DocumentFile targetFile = targetDir.findFile(filename);
-            if (targetFile != null) {
-                try (InputStream in = new FileInputStream(sourceFile);
-                     OutputStream out = context.getContentResolver().openOutputStream(targetFile.getUri(), "wt")) {
-                    byte[] buffer = new byte[BUFFER_SIZE];
-                    int len;
-                    while ((len = in.read(buffer)) > 0) {
-                        out.write(buffer, 0, len);
-                    }
-                }
-                fileInfo.setSafModificationTime(targetFile.lastModified());
+    private DocumentFile findSafChild(Context context, DocumentFile parent, String filename)
+            throws IOException {
+        for (SAFFileInfo child : FileUtils.listFilesInFolder(context, parent.getUri())) {
+            if (filename.equals(child.getFileName())) {
+                DocumentFile document = DocumentFile.fromSingleUri(context, child.getUri());
+                if (document == null) throw new IOException("Could not resolve SAF document: " + filename);
+                return document;
             }
-        } catch (IOException e) {
-            e.printStackTrace();
         }
+        return null;
     }
 
-    private void transferChangesRecursivelyFromSaf(Context context, Uri sourceDir, File targetDir, TreeMap<String, FileInfoEntry> filesRegistryMap) {
+    private DocumentFile trackedSafDocument(Context context, DocumentFile parent, FileInfoEntry entry) {
+        if (entry.getDocumentID() == null) return null;
+        Uri documentUri = DocumentsContract.buildDocumentUriUsingTree(parent.getUri(), entry.getDocumentID());
+        DocumentFile document = DocumentFile.fromSingleUri(context, documentUri);
+        return document != null && document.exists() ? document : null;
+    }
+
+    private void transferChangesRecursivelyFromSaf(Context context, Uri sourceDir, File targetDir,
+            TreeMap<String, FileInfoEntry> filesRegistryMap) throws IOException {
 
         SAFFileInfo[] files = FileUtils.listFilesInFolder(context, sourceDir).toArray(new SAFFileInfo[0]);
 
@@ -308,7 +361,8 @@ public class FileStorageService {
         }
     }
 
-    private void handleAddingFromSaf(Context context, SAFFileInfo file, File targetDir, TreeMap<String, FileInfoEntry> filesRegistryMap) {
+    private void handleAddingFromSaf(Context context, SAFFileInfo file, File targetDir,
+            TreeMap<String, FileInfoEntry> filesRegistryMap) throws IOException {
         String filename = file.getFileName();
         if (".git".equals(filename)) {
             return;
@@ -317,8 +371,9 @@ public class FileStorageService {
         FileInfoEntry fileInfo;
         if (file.isDirectory()) {
             fileInfo = new FileInfoEntry(filename, FileInfoEntry.NODE_FOLDER);
-            // should we put it inside?
-            targetFile.mkdir();
+            if (!targetFile.isDirectory() && !targetFile.mkdirs()) {
+                throw new IOException("Could not create local directory: " + targetFile);
+            }
             transferChangesRecursivelyFromSaf(context, file.getUri(), targetFile, fileInfo.getFiles());
         } else {
             fileInfo = new FileInfoEntry(filename, FileInfoEntry.NODE_FILE);
@@ -327,17 +382,15 @@ public class FileStorageService {
         filesRegistryMap.put(filename, fileInfo);
     }
 
-    private void handleRemovingFromSaf(String filename, File targetDir, TreeMap<String, FileInfoEntry> filesRegistryMap) {
+    private void handleRemovingFromSaf(String filename, File targetDir,
+            TreeMap<String, FileInfoEntry> filesRegistryMap) throws IOException {
         File targetFile = new File(targetDir, filename);
-        if (targetFile.isDirectory()) {
-            deleteDirectoryRecursively(targetFile);
-        } else {
-            targetFile.delete();
-        }
+        deleteLocalPath(targetFile);
         filesRegistryMap.remove(filename);
     }
 
-    private void handleChangesFromSaf(Context context, SAFFileInfo file, File targetDir, FileInfoEntry fileInfo) {
+    private void handleChangesFromSaf(Context context, SAFFileInfo file, File targetDir,
+            FileInfoEntry fileInfo) throws IOException {
         String filename = fileInfo.getName();
         if (".git".equals(filename)) {
             return;
@@ -388,22 +441,44 @@ public class FileStorageService {
         return sourceLastModified == targetLastModified;
     }
 
-    private void copyFileFromSaf(Context context, SAFFileInfo sourceFile, File targetFile, FileInfoEntry fileInfo) {
-        try (InputStream in = context.getContentResolver().openInputStream(sourceFile.getUri());
-             OutputStream out = new FileOutputStream(targetFile)) {
-            byte[] buffer = new byte[BUFFER_SIZE];
-            int len;
-            while ((len = in.read(buffer)) > 0) {
-                out.write(buffer, 0, len);
+    private void copyFileFromSaf(Context context, SAFFileInfo sourceFile, File targetFile,
+            FileInfoEntry fileInfo) throws IOException {
+        File parent = targetFile.getParentFile();
+        if (parent == null || (!parent.isDirectory() && !parent.mkdirs())) {
+            throw new IOException("Could not create local directory for: " + targetFile);
+        }
+        AtomicFile atomicTarget = new AtomicFile(targetFile);
+        FileOutputStream out = null;
+        try {
+            out = atomicTarget.startWrite();
+            InputStream in = context.getContentResolver().openInputStream(sourceFile.getUri());
+            if (in == null) throw new IOException("Could not open SAF input stream: " + sourceFile.getFileName());
+            try (InputStream input = in) {
+                byte[] buffer = new byte[BUFFER_SIZE];
+                int len;
+                while ((len = input.read(buffer)) != -1) out.write(buffer, 0, len);
             }
-            // targetFile.setLastModified(sourceFile.lastModified());
-            // Log.d(TAG, "Copied file: " + targetFile.getAbsolutePath());
-        } catch (IOException e) {
-            e.printStackTrace();
+            out.getFD().sync();
+            atomicTarget.finishWrite(out);
+            out = null;
+        } catch (IOException | RuntimeException error) {
+            if (out != null) atomicTarget.failWrite(out);
+            if (error instanceof IOException) throw (IOException) error;
+            throw new IOException("Could not copy SAF document: " + sourceFile.getFileName(), error);
         }
         fileInfo.setSafModificationTime(sourceFile.getModificationTime());
         fileInfo.setLocalModificationTime(targetFile.lastModified());
         fileInfo.setSize(targetFile.length());
+    }
+
+    private void deleteLocalPath(File target) throws IOException {
+        if (!target.exists()) return;
+        if (target.isDirectory()) {
+            File[] children = target.listFiles();
+            if (children == null) throw new IOException("Could not list local directory: " + target);
+            for (File child : children) deleteLocalPath(child);
+        }
+        if (!target.delete()) throw new IOException("Could not delete local path: " + target);
     }
 
     private boolean deleteDirectoryRecursively(File directory) {
@@ -420,18 +495,17 @@ public class FileStorageService {
         return directory != null && directory.delete();
     }
 
-    private boolean deleteDirectoryRecursively(DocumentFile directory) {
-        if (directory != null && directory.isDirectory()) {
-            DocumentFile[] files = directory.listFiles();
-            if (files != null) {
-                for (DocumentFile file : files) {
-                    if (!deleteDirectoryRecursively(file)) {
-                        return false;
-                    }
-                }
+    private void deleteDirectoryRecursively(Context context, DocumentFile directory) throws IOException {
+        if (directory == null) throw new IOException("SAF directory is unavailable");
+        if (directory.isDirectory()) {
+            for (SAFFileInfo child : FileUtils.listFilesInFolder(context, directory.getUri())) {
+                DocumentFile document = DocumentFile.fromSingleUri(context, child.getUri());
+                if (document == null) throw new IOException("Could not resolve SAF document: " + child.getFileName());
+                if (child.isDirectory()) deleteDirectoryRecursively(context, document);
+                else if (!document.delete()) throw new IOException("Could not delete SAF document: " + child.getFileName());
             }
         }
-        return directory != null && directory.delete();
+        if (!directory.delete()) throw new IOException("Could not delete SAF document: " + directory.getName());
     }
 
     static class CopyToSafResult {

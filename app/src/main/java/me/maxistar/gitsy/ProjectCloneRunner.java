@@ -39,7 +39,7 @@ final class ProjectCloneRunner {
                 tracker.complete();
                 return files;
             }
-            catch (RuntimeException error) { throw new SafAccessException(error); }
+            catch (Exception error) { throw SafAccessException.wrapIfAccessFailure(error); }
         }, System::currentTimeMillis, current -> {
             ProjectRepository.getInstance().saveProjects(context);
             EventBus.getInstance().post(new UpdateListEvent("project state changed"));
