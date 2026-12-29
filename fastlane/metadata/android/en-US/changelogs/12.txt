@@ -1,0 +1,3 @@
+RELEASE NOTES (0.1.7)
+
+- fix detection of premature application break

@@ -1,85 +1,69 @@
 name: Create Android Release
 
 on:
-  pull_request_target:
+  push:
     branches: [master]
-    types: [closed]
   workflow_dispatch:
     inputs:
-      head_branch:
-        description: Merged release/* or hotfix/* branch
-        required: true
-        type: string
       commit_sha:
-        description: Exact merge commit on master
+        description: Exact commit on master to evaluate for release
         required: true
         type: string
 
 permissions:
   contents: write
-  checks: read
-  pull-requests: read
 
 concurrency:
-  group: android-release-${{ github.event.pull_request.merge_commit_sha || inputs.commit_sha }}
+  group: android-release-master
   cancel-in-progress: false
 
 jobs:
   create-tag:
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.pull_request.merged == true &&
-      (startsWith(github.event.pull_request.head.ref, 'release/') ||
-      startsWith(github.event.pull_request.head.ref, 'hotfix/')))
     runs-on: ubuntu-24.04
     outputs:
-      tag: ${{ steps.identity.outputs.tag }}
+      status: ${{ steps.candidate.outputs.status }}
+      tag: ${{ steps.candidate.outputs.tag }}
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: ${{ github.event.pull_request.merge_commit_sha || inputs.commit_sha }}
+          ref: ${{ github.event_name == 'push' && github.sha || inputs.commit_sha }}
           fetch-depth: 0
-      - name: Fetch stable history and require protected checks
+      - name: Verify commit belongs to master
         env:
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
+          COMMIT: ${{ github.event_name == 'push' && github.sha || inputs.commit_sha }}
         run: |
           git fetch origin master --tags
-          if [ -n "$PR_NUMBER" ]; then
-            if ! output=$(gh pr checks "$PR_NUMBER" --required 2>&1); then
-              if ! printf '%s' "$output" | grep -q "no required checks reported"; then
-                printf '%s\n' "$output"; exit 1
-              fi
-            fi
-          fi
-      - name: Resolve merged release identity
-        id: identity
+          git merge-base --is-ancestor "$COMMIT" origin/master
+      - name: Classify release candidate
+        id: candidate
         env:
-          HEAD_BRANCH: ${{ github.event.pull_request.head.ref || inputs.head_branch }}
-          BASE_BRANCH: ${{ github.event.pull_request.base.ref || 'master' }}
-          MERGE_COMMIT: ${{ github.event.pull_request.merge_commit_sha || inputs.commit_sha }}
-          MERGED: ${{ github.event_name == 'workflow_dispatch' || github.event.pull_request.merged }}
+          COMMIT: ${{ github.event_name == 'push' && github.sha || inputs.commit_sha }}
         run: |
-          python3 scripts/release_tool.py candidate --head-branch "$HEAD_BRANCH" --base-branch "$BASE_BRANCH" --merge-commit "$MERGE_COMMIT" --merged "$MERGED" > release-candidate.json
-          echo "tag=$(python3 -c 'import json; print(json.load(open("release-candidate.json"))["tag"])')" >> "$GITHUB_OUTPUT"
+          RESULT=$(python3 scripts/release_tool.py candidate --ref "$COMMIT")
+          printf '%s\n' "$RESULT"
+          echo "status=$(printf '%s' "$RESULT" | python3 -c 'import json,sys; print(json.load(sys.stdin)["status"])')" >> "$GITHUB_OUTPUT"
+          echo "tag=$(printf '%s' "$RESULT" | python3 -c 'import json,sys; print(json.load(sys.stdin)["tag"])')" >> "$GITHUB_OUTPUT"
       - name: Create immutable annotated tag
+        if: steps.candidate.outputs.status == 'candidate'
         env:
-          TAG: ${{ steps.identity.outputs.tag }}
-          MERGE_COMMIT: ${{ github.event.pull_request.merge_commit_sha || inputs.commit_sha }}
+          TAG: ${{ steps.candidate.outputs.tag }}
+          COMMIT: ${{ github.event_name == 'push' && github.sha || inputs.commit_sha }}
         run: |
           test -z "$(git tag --list "$TAG")"
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git tag -a "$TAG" "$MERGE_COMMIT" -m "Release $TAG"
+          git tag -a "$TAG" "$COMMIT" -m "Release $TAG"
           git push origin "refs/tags/$TAG"
   publish:
     needs: create-tag
+    if: needs.create-tag.outputs.status == 'candidate'
     uses: ./.github/workflows/android-release.yml
     with:
       tag: ${{ needs.create-tag.outputs.tag }}
     secrets: inherit
   sync-development:
     needs: [create-tag, publish]
+    if: needs.create-tag.outputs.status == 'candidate'
     uses: ./.github/workflows/sync-master-to-dev.yml
     with:
       tag: ${{ needs.create-tag.outputs.tag }}
