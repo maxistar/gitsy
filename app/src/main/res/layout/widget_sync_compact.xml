@@ -5,12 +5,14 @@
         android:minWidth="48dp" android:minHeight="48dp" android:layout_gravity="center"
         android:clickable="true" android:focusable="true" android:importantForAccessibility="yes"
         android:background="@drawable/widget_sync_button" android:contentDescription="@string/widget_sync_action">
-        <ImageView android:id="@+id/widget_sync_icon" android:layout_width="24dp" android:layout_height="24dp"
+        <ImageView android:layout_width="32dp" android:layout_height="32dp"
+            android:layout_gravity="center" android:src="@drawable/widget_branch" android:importantForAccessibility="no" />
+        <ImageView android:id="@+id/widget_sync_icon" android:layout_width="32dp" android:layout_height="32dp"
             android:layout_gravity="center" android:src="@drawable/ic_widget_refresh" android:importantForAccessibility="no" />
         <ProgressBar android:id="@+id/widget_sync_progress" style="?android:attr/progressBarStyleSmall"
-            android:layout_width="28dp" android:layout_height="28dp" android:layout_gravity="center"
-            android:indeterminate="true" android:indeterminateTint="#FFFFFF" android:visibility="gone" android:importantForAccessibility="no" />
-        <ImageView android:id="@+id/widget_sync_badge" android:layout_width="16dp" android:layout_height="16dp"
+            android:layout_width="32dp" android:layout_height="32dp" android:layout_gravity="center"
+            android:indeterminate="true" android:indeterminateDrawable="@drawable/widget_arrow_loop" android:padding="0dp" android:visibility="gone" android:importantForAccessibility="no" />
+        <ImageView android:id="@+id/widget_sync_badge" android:layout_width="12dp" android:layout_height="12dp"
             android:layout_gravity="bottom|end" android:src="@drawable/ic_widget_check"
             android:visibility="gone" android:importantForAccessibility="no" />
     </FrameLayout>
