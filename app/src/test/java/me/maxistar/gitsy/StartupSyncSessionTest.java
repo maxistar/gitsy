@@ -4,6 +4,8 @@ import org.junit.Test;
 
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
@@ -16,39 +18,65 @@ public class StartupSyncSessionTest {
         StartupSyncSession session = session();
         ProjectModel project = project("one", ProjectModel.STATUS_READY, 0);
         assertType(StartupSyncSession.DecisionType.WAIT,
-                session.evaluate(false, false, settings(StartupSyncMode.ALWAYS), Collections.singletonList(project)));
+                session.evaluate(false, idle(), settings(StartupSyncMode.ALWAYS), Collections.singletonList(project)));
         StartupSyncSession.Decision start = session.evaluate(
-                true, false, settings(StartupSyncMode.ALWAYS), Collections.singletonList(project));
+                true, idle(), settings(StartupSyncMode.ALWAYS), Collections.singletonList(project));
         assertType(StartupSyncSession.DecisionType.START, start);
         assertEquals(Collections.singletonList(project), start.getProjects());
         assertFinish(StartupSyncSession.FinishReason.ALREADY_EVALUATED,
-                session.evaluate(true, false, settings(StartupSyncMode.ALWAYS), Collections.singletonList(project)));
+                session.evaluate(true, idle(), settings(StartupSyncMode.ALWAYS), Collections.singletonList(project)));
     }
 
     @Test
     public void neverAndNoMatchFinishWithTypedReasons() {
         assertFinish(StartupSyncSession.FinishReason.POLICY_DISABLED,
-                session().evaluate(true, false, settings(StartupSyncMode.NEVER),
+                session().evaluate(true, idle(), settings(StartupSyncMode.NEVER),
                         Collections.singletonList(project("one", ProjectModel.STATUS_READY, 0))));
         assertFinish(StartupSyncSession.FinishReason.NO_MATCHING_PROJECTS,
-                session().evaluate(true, false, settings(StartupSyncMode.IF_STALE),
+                session().evaluate(true, idle(), settings(StartupSyncMode.IF_STALE),
                         Collections.singletonList(project("one", ProjectModel.STATUS_READY, NOW))));
     }
 
     @Test
-    public void runningServiceFinishesWithoutRecoveryOrStart() {
-        assertFinish(StartupSyncSession.FinishReason.SERVICE_RUNNING,
-                session().evaluate(true, true, settings(StartupSyncMode.ALWAYS),
-                        Collections.singletonList(project("one", ProjectModel.STATUS_SYNC_IN_PROGRESS, 0))));
+    public void liveWidgetOperationFinishesWithoutRecoveryOrCompetingStart() {
+        ProjectModel active = project("one", ProjectModel.STATUS_SYNC_IN_PROGRESS, 0);
+        StartupSyncSession.Decision decision = session().evaluate(true, active("one", ProjectExecutionGate.Source.WIDGET),
+                settings(StartupSyncMode.ALWAYS), Collections.singletonList(active));
+        assertFinish(StartupSyncSession.FinishReason.NO_MATCHING_PROJECTS, decision);
+        assertEquals(ProjectModel.STATUS_SYNC_IN_PROGRESS, active.getStatus());
     }
 
     @Test
     public void recoveryWinsInEveryModeIncludingAsk() {
         for (StartupSyncMode mode : StartupSyncMode.values()) {
             assertType(StartupSyncSession.DecisionType.RECOVERY_REQUIRED,
-                    session().evaluate(true, false, settings(mode),
+                    session().evaluate(true, idle(), settings(mode),
                             Collections.singletonList(project("one", ProjectModel.STATUS_TO_SYNC, 0))));
         }
+    }
+
+    @Test
+    public void mixedLiveAndInterruptedProjectsOnlyRecoverInactiveProject() {
+        ProjectModel live = project("live", ProjectModel.STATUS_SYNC_IN_PROGRESS, 0);
+        ProjectModel interrupted = project("stale", ProjectModel.STATUS_TO_SYNC, 0);
+        Map<String, ProjectExecutionGate.Source> owners = new HashMap<>();
+        owners.put("live", ProjectExecutionGate.Source.SCHEDULED);
+        StartupSyncSession.Decision decision = session().evaluate(true,
+                new ProjectOperationSnapshot(owners, false), settings(StartupSyncMode.NEVER),
+                Arrays.asList(live, interrupted));
+
+        assertType(StartupSyncSession.DecisionType.RECOVERY_REQUIRED, decision);
+        assertEquals(Collections.singleton("stale"), decision.getInterruptedProjectIds());
+        assertEquals(ProjectModel.STATUS_SYNC_IN_PROGRESS, live.getStatus());
+    }
+
+    @Test
+    public void unscopedLiveBatchPreventsPrematureRecovery() {
+        ProjectModel project = project("one", ProjectModel.STATUS_SYNC_IN_PROGRESS, 0);
+        StartupSyncSession.Decision decision = session().evaluate(true,
+                new ProjectOperationSnapshot(Collections.emptyMap(), true),
+                settings(StartupSyncMode.NEVER), Collections.singletonList(project));
+        assertFinish(StartupSyncSession.FinishReason.POLICY_DISABLED, decision);
     }
 
     @Test
@@ -56,9 +84,9 @@ public class StartupSyncSessionTest {
         StartupSyncSession session = session();
         ProjectModel project = project("one", ProjectModel.STATUS_READY, 0);
         StartupSyncSession.Decision first = session.evaluate(
-                true, false, settings(StartupSyncMode.ASK_IF_STALE), Collections.singletonList(project));
+                true, idle(), settings(StartupSyncMode.ASK_IF_STALE), Collections.singletonList(project));
         StartupSyncSession.Decision repeated = session.evaluate(
-                true, false, settings(StartupSyncMode.ASK_IF_STALE), Collections.singletonList(project));
+                true, idle(), settings(StartupSyncMode.ASK_IF_STALE), Collections.singletonList(project));
         assertPrompt(1, StartupSyncInterval.ONE_HOUR, first);
         assertPrompt(1, StartupSyncInterval.ONE_HOUR, repeated);
     }
@@ -68,7 +96,7 @@ public class StartupSyncSessionTest {
         StartupSyncSession session = session();
         ProjectModel selected = project("selected", ProjectModel.STATUS_READY, 0);
         ProjectModel fresh = project("fresh", ProjectModel.STATUS_READY, NOW);
-        session.evaluate(true, false, settings(StartupSyncMode.ASK_IF_STALE), Arrays.asList(selected, fresh));
+        session.evaluate(true, idle(), settings(StartupSyncMode.ASK_IF_STALE), Arrays.asList(selected, fresh));
 
         ProjectModel addedLater = project("later", ProjectModel.STATUS_READY, 0);
         StartupSyncSession.Decision decision = session.respond(
@@ -83,7 +111,7 @@ public class StartupSyncSessionTest {
         StartupSyncSession session = session();
         ProjectModel removed = project("removed", ProjectModel.STATUS_READY, 0);
         ProjectModel changed = project("changed", ProjectModel.STATUS_READY, 0);
-        session.evaluate(true, false, settings(StartupSyncMode.ASK_IF_STALE), Arrays.asList(removed, changed));
+        session.evaluate(true, idle(), settings(StartupSyncMode.ASK_IF_STALE), Arrays.asList(removed, changed));
         changed.setStatus(ProjectModel.STATUS_SYNC_IN_PROGRESS);
 
         assertFinish(StartupSyncSession.FinishReason.NO_MATCHING_PROJECTS,
@@ -94,7 +122,7 @@ public class StartupSyncSessionTest {
     public void rememberedAcceptReturnsIfStaleAndDuplicateDoesNothing() {
         StartupSyncSession session = session();
         ProjectModel project = project("one", ProjectModel.STATUS_READY, 0);
-        session.evaluate(true, false, settings(StartupSyncMode.ASK_IF_STALE), Collections.singletonList(project));
+        session.evaluate(true, idle(), settings(StartupSyncMode.ASK_IF_STALE), Collections.singletonList(project));
         StartupSyncSession.Decision accepted = session.respond(true, true, Collections.singletonList(project));
         assertType(StartupSyncSession.DecisionType.START, accepted);
         assertEquals(StartupSyncMode.IF_STALE, accepted.getRememberedMode());
@@ -105,14 +133,14 @@ public class StartupSyncSessionTest {
     @Test
     public void declineAndDismissCanRememberOnlyExplicitChoice() {
         StartupSyncSession remembered = session();
-        remembered.evaluate(true, false, settings(StartupSyncMode.ASK_IF_STALE),
+        remembered.evaluate(true, idle(), settings(StartupSyncMode.ASK_IF_STALE),
                 Collections.singletonList(project("one", ProjectModel.STATUS_READY, 0)));
         StartupSyncSession.Decision decline = remembered.respond(false, true, Collections.emptyList());
         assertFinish(StartupSyncSession.FinishReason.USER_DECLINED, decline);
         assertEquals(StartupSyncMode.NEVER, decline.getRememberedMode());
 
         StartupSyncSession dismissed = session();
-        dismissed.evaluate(true, false, settings(StartupSyncMode.ASK_IF_STALE),
+        dismissed.evaluate(true, idle(), settings(StartupSyncMode.ASK_IF_STALE),
                 Collections.singletonList(project("two", ProjectModel.STATUS_READY, 0)));
         StartupSyncSession.Decision dismiss = dismissed.respond(false, false, Collections.emptyList());
         assertFinish(StartupSyncSession.FinishReason.USER_DECLINED, dismiss);
@@ -121,6 +149,16 @@ public class StartupSyncSessionTest {
 
     private StartupSyncSession session() {
         return new StartupSyncSession(new StartupSyncPolicy(), () -> NOW);
+    }
+
+    private ProjectOperationSnapshot idle() {
+        return new ProjectOperationSnapshot(Collections.emptyMap(), false);
+    }
+
+    private ProjectOperationSnapshot active(String projectId, ProjectExecutionGate.Source source) {
+        Map<String, ProjectExecutionGate.Source> owners = new HashMap<>();
+        owners.put(projectId, source);
+        return new ProjectOperationSnapshot(owners, false);
     }
 
     private StartupSyncSettings settings(StartupSyncMode mode) {

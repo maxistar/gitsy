@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModel;
 import java.util.ArrayList;
 import java.io.File;
 import java.util.List;
+import java.util.Set;
 
 public class ProjectViewModel extends ViewModel {
     private final MutableLiveData<List<ProjectModel>> projects;
@@ -114,11 +115,16 @@ public class ProjectViewModel extends ViewModel {
         return !allElementsAreReady();
     }
 
-    public void resetProjectsStatus(Context applicationContext) {
-        List<ProjectModel> currentProjects = new ArrayList<>(repository.getProjects());
-
-        for (ProjectModel model : currentProjects) {
-            model.setStatus(ProjectModel.STATUS_READY);
+    public void resetProjectsStatus(Context applicationContext, Set<String> interruptedProjectIds) {
+        ProjectExecutionGate gate = ServiceLocator.getInstance().getProjectExecutionGate();
+        for (String id : interruptedProjectIds) {
+            if (!gate.tryAcquire(id, ProjectExecutionGate.Source.RECOVERY)) continue;
+            try {
+                ProjectModel model = repository.findProject(id);
+                if (model != null) model.setStatus(ProjectModel.STATUS_READY);
+            } finally {
+                gate.release(id);
+            }
         }
         repository.saveProjects(applicationContext);
         projects.setValue(repository.getProjects());

@@ -21,7 +21,6 @@ public final class StartupSyncSession {
 
     public enum FinishReason {
         ALREADY_EVALUATED,
-        SERVICE_RUNNING,
         POLICY_DISABLED,
         NO_MATCHING_PROJECTS,
         USER_DECLINED
@@ -34,6 +33,7 @@ public final class StartupSyncSession {
         private final int pendingCount;
         private final StartupSyncInterval interval;
         private final StartupSyncMode rememberedMode;
+        private final Set<String> interruptedProjectIds;
 
         private Decision(
                 DecisionType type,
@@ -41,33 +41,40 @@ public final class StartupSyncSession {
                 List<ProjectModel> projects,
                 int pendingCount,
                 StartupSyncInterval interval,
-                StartupSyncMode rememberedMode) {
+                StartupSyncMode rememberedMode,
+                Set<String> interruptedProjectIds) {
             this.type = type;
             this.finishReason = finishReason;
             this.projects = Collections.unmodifiableList(new ArrayList<>(projects));
             this.pendingCount = pendingCount;
             this.interval = interval;
             this.rememberedMode = rememberedMode;
+            this.interruptedProjectIds = Collections.unmodifiableSet(new HashSet<>(interruptedProjectIds));
         }
 
         static Decision waitForReadiness() {
-            return new Decision(DecisionType.WAIT, null, Collections.emptyList(), 0, null, null);
+            return new Decision(DecisionType.WAIT, null, Collections.emptyList(), 0, null, null,
+                    Collections.emptySet());
         }
 
-        static Decision recoveryRequired() {
-            return new Decision(DecisionType.RECOVERY_REQUIRED, null, Collections.emptyList(), 0, null, null);
+        static Decision recoveryRequired(Set<String> interruptedProjectIds) {
+            return new Decision(DecisionType.RECOVERY_REQUIRED, null, Collections.emptyList(), 0, null, null,
+                    interruptedProjectIds);
         }
 
         static Decision prompt(int pendingCount, StartupSyncInterval interval) {
-            return new Decision(DecisionType.PROMPT, null, Collections.emptyList(), pendingCount, interval, null);
+            return new Decision(DecisionType.PROMPT, null, Collections.emptyList(), pendingCount, interval, null,
+                    Collections.emptySet());
         }
 
         static Decision start(List<ProjectModel> projects, StartupSyncMode rememberedMode) {
-            return new Decision(DecisionType.START, null, projects, projects.size(), null, rememberedMode);
+            return new Decision(DecisionType.START, null, projects, projects.size(), null, rememberedMode,
+                    Collections.emptySet());
         }
 
         static Decision finish(FinishReason reason, StartupSyncMode rememberedMode) {
-            return new Decision(DecisionType.FINISH, reason, Collections.emptyList(), 0, null, rememberedMode);
+            return new Decision(DecisionType.FINISH, reason, Collections.emptyList(), 0, null, rememberedMode,
+                    Collections.emptySet());
         }
 
         public DecisionType getType() { return type; }
@@ -76,6 +83,7 @@ public final class StartupSyncSession {
         public int getPendingCount() { return pendingCount; }
         public StartupSyncInterval getInterval() { return interval; }
         public StartupSyncMode getRememberedMode() { return rememberedMode; }
+        public Set<String> getInterruptedProjectIds() { return interruptedProjectIds; }
     }
 
     private enum Phase { ACTIVE, PROMPTING, COMPLETE }
@@ -97,7 +105,7 @@ public final class StartupSyncSession {
 
     public synchronized Decision evaluate(
             boolean loadingComplete,
-            boolean synchronizationServiceRunning,
+            ProjectOperationSnapshot operations,
             StartupSyncSettings settings,
             List<ProjectModel> projects) {
         if (phase == Phase.COMPLETE) {
@@ -108,16 +116,19 @@ public final class StartupSyncSession {
         }
         if (!loadingComplete) return Decision.waitForReadiness();
 
-        if (synchronizationServiceRunning) {
+        ProjectOperationSnapshot activeOperations = operations == null
+                ? new ProjectOperationSnapshot(Collections.emptyMap(), false) : operations;
+        Set<String> interrupted = interruptedProjectIds(projects, activeOperations);
+        if (!interrupted.isEmpty()) {
             phase = Phase.COMPLETE;
-            return Decision.finish(FinishReason.SERVICE_RUNNING, null);
-        }
-        if (hasInterruptedWork(projects)) {
-            phase = Phase.COMPLETE;
-            return Decision.recoveryRequired();
+            return Decision.recoveryRequired(interrupted);
         }
 
-        List<ProjectModel> selected = policy.select(settings, clock.currentTimeMillis(), projects);
+        List<ProjectModel> inactiveProjects = new ArrayList<>();
+        for (ProjectModel project : projects) {
+            if (!activeOperations.owns(project.getFolderName())) inactiveProjects.add(project);
+        }
+        List<ProjectModel> selected = policy.select(settings, clock.currentTimeMillis(), inactiveProjects);
         if (selected.isEmpty()) {
             phase = Phase.COMPLETE;
             FinishReason reason = settings.getMode() == StartupSyncMode.NEVER
@@ -166,16 +177,17 @@ public final class StartupSyncSession {
         return Decision.start(resolved, rememberedMode);
     }
 
-    private boolean hasInterruptedWork(List<ProjectModel> projects) {
+    private Set<String> interruptedProjectIds(List<ProjectModel> projects, ProjectOperationSnapshot operations) {
+        Set<String> interrupted = new HashSet<>();
         for (ProjectModel project : projects) {
             int status = project.getStatus();
             if (status == ProjectModel.STATUS_TO_CLONE
                     || status == ProjectModel.STATUS_CLONING
                     || status == ProjectModel.STATUS_TO_SYNC
                     || status == ProjectModel.STATUS_SYNC_IN_PROGRESS) {
-                return true;
+                if (!operations.owns(project.getFolderName())) interrupted.add(project.getFolderName());
             }
         }
-        return false;
+        return interrupted;
     }
 }

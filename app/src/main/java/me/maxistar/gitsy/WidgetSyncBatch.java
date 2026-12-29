@@ -16,8 +16,10 @@ final class WidgetSyncBatch {
         this.store = store; this.gate = gate; this.projects = projects; this.execute = execute;
     }
     void run(String runId, BooleanSupplier connected, BooleanSupplier cancelled, Runnable changed) {
+        gate.beginBatch(runId, ProjectExecutionGate.Source.WIDGET);
         try {
             List<String> ids = new ArrayList<>(projects.load());
+            gate.setBatchProjects(runId, ids);
             store.projects(runId, ids); changed.run();
             if (!ids.isEmpty() && !connected.getAsBoolean()) {
                 store.finish(runId, WidgetSyncState.Status.OFFLINE, System.currentTimeMillis()); return;
@@ -25,7 +27,8 @@ final class WidgetSyncBatch {
             for (String id : ids) {
                 if (cancelled.getAsBoolean() || !store.isRunning(runId)) return;
                 WidgetSyncState.Item item;
-                if (!gate.tryAcquire(id)) item = new WidgetSyncState.Item(id, WidgetSyncState.Outcome.SKIPPED, "busy");
+                if (!gate.tryAcquire(id, ProjectExecutionGate.Source.WIDGET, runId))
+                    item = new WidgetSyncState.Item(id, WidgetSyncState.Outcome.SKIPPED, "busy");
                 else try {
                     ProjectModel project = projects.find(id);
                     item = project == null ? new WidgetSyncState.Item(id, WidgetSyncState.Outcome.SKIPPED, "removed")
@@ -38,6 +41,7 @@ final class WidgetSyncBatch {
             store.finish(runId, WidgetSyncState.Status.INTERRUPTED, System.currentTimeMillis());
         } finally {
             if (store.isRunning(runId)) store.finish(runId, WidgetSyncState.Status.INTERRUPTED, System.currentTimeMillis());
+            gate.finishBatch(runId);
             changed.run();
         }
     }

@@ -31,8 +31,9 @@
     <string name="token_note">* Обратите внимание, что GitLab/GitHub не используют пары имя пользователя и пароль. Используйте токены доступа.</string>
     <string name="https_note">** В данный момент поддерживаются только HTTPS-адреса репозиториев. Следуйте инструкции по созданию репозитория GitLab/GitHub с доступом по имени пользователя/паролю.</string>
 
-    <string name="application_was_stopped">Приложение было остановлено</string>
-    <string name="application_was_stopped_message">Похоже, приложение было остановлено во время синхронизации. Это может привести к непредвиденным результатам, пожалуйста, держите приложение открытым во время синхронизации!</string>
+    <string name="application_was_stopped">Синхронизация прервана</string>
+    <string name="application_was_stopped_message">Синхронизация некоторых проектов не завершилась. Можно сбросить их прерванный статус и запустить синхронизацию снова. Фоновая синхронизация может продолжаться, даже если этот экран закрыт.</string>
+    <string name="application_recovery_reset">Сбросить прерванный статус</string>
     <string name="startup_sync_settings_menu">Синхронизация при запуске</string>
     <string name="startup_sync_settings_title">Синхронизация при запуске</string>
     <string name="startup_sync_explanation">Выберите, нужно ли автоматически синхронизировать проекты при запуске GitSy.</string>

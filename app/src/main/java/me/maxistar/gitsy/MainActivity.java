@@ -28,6 +28,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
 
 public class MainActivity extends AppCompatActivity implements
@@ -181,11 +182,16 @@ public class MainActivity extends AppCompatActivity implements
         viewModel.getProjectsLoaded().observe(this, loaded -> {
             if (!Boolean.TRUE.equals(loaded) || getIntent().getBooleanExtra(WIDGET_DETAILS, false)) return;
             List<ProjectModel> loadedProjects = viewModel.getProjects().getValue();
-            handleStartupDecision(startupSyncSession.evaluate(
-                    true,
-                    ProjectService.started,
-                    startupSettingsRepository.load(),
-                    loadedProjects == null ? Collections.emptyList() : loadedProjects));
+            List<ProjectModel> projects = loadedProjects == null
+                    ? Collections.emptyList() : new ArrayList<>(loadedProjects);
+            ProjectExecutionGate gate = ServiceLocator.getInstance().getProjectExecutionGate();
+            new StartupOperationSnapshotProvider(getApplicationContext(), gate).loadAsync(projects,
+                    backgroundSnapshot -> runOnUiThread(() -> {
+                        if (isFinishing() || isDestroyed()) return;
+                        StartupSyncSettings settings = startupSettingsRepository.load();
+                        handleStartupDecision(startupSyncSession.evaluate(true,
+                                gate.snapshot().merge(backgroundSnapshot), settings, projects));
+                    }));
         });
         viewModel.loadProjects(getApplicationContext());
         registerForContextMenu(recyclerView);
@@ -284,7 +290,7 @@ public class MainActivity extends AppCompatActivity implements
                     decision.getRememberedMode(), current.getInterval()));
         }
         if (decision.getType() == StartupSyncSession.DecisionType.RECOVERY_REQUIRED) {
-            showInterruptedOperationRecovery();
+            showInterruptedOperationRecovery(decision.getInterruptedProjectIds());
         } else if (decision.getType() == StartupSyncSession.DecisionType.PROMPT) {
             if (getSupportFragmentManager().findFragmentByTag(StartupSyncPromptDialogFragment.TAG) == null
                     && !getSupportFragmentManager().isStateSaved()) {
@@ -446,16 +452,17 @@ public class MainActivity extends AppCompatActivity implements
         startService(new Intent(this, ProjectService.class));
     }
 
-    private void showInterruptedOperationRecovery() {
+    private void showInterruptedOperationRecovery(Set<String> interruptedProjectIds) {
         new AlertDialog.Builder(this)
                 .setTitle(R.string.application_was_stopped)
                 .setMessage(R.string.application_was_stopped_message)
-                .setPositiveButton(android.R.string.yes, (dialog, which) -> resetProjectsStatus())
+                .setPositiveButton(R.string.application_recovery_reset,
+                        (dialog, which) -> resetProjectsStatus(interruptedProjectIds))
                 .show();
     }
 
-    private void resetProjectsStatus() {
-        viewModel.resetProjectsStatus(getApplicationContext());
+    private void resetProjectsStatus(Set<String> interruptedProjectIds) {
+        viewModel.resetProjectsStatus(getApplicationContext(), interruptedProjectIds);
     }
 
 

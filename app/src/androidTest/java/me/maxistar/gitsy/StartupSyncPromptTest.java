@@ -15,11 +15,15 @@ import org.junit.runner.RunWith;
 import org.hamcrest.Matcher;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.Espresso.pressBack;
 import static androidx.test.espresso.action.ViewActions.click;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
+import static androidx.test.espresso.assertion.ViewAssertions.doesNotExist;
 import static androidx.test.espresso.matcher.RootMatchers.isDialog;
 import static androidx.test.espresso.matcher.ViewMatchers.isChecked;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
@@ -31,6 +35,12 @@ import static org.junit.Assert.assertEquals;
 @RunWith(AndroidJUnit4.class)
 public class StartupSyncPromptTest {
     private Context context;
+
+    private static final class MemoryBackend implements WidgetSyncStore.Backend {
+        private String value;
+        @Override public String read() { return value; }
+        @Override public void write(String value) { this.value = value; }
+    }
 
     @Before
     public void setUp() {
@@ -102,9 +112,78 @@ public class StartupSyncPromptTest {
         }
     }
 
+    @Test
+    public void liveWidgetOperationDoesNotShowRecoveryWarningAfterActivityLaunch() throws Exception {
+        ArrayList<ProjectModel> projects = new ArrayList<>();
+        ProjectModel active = project("prompt-project", ProjectModel.STATUS_SYNC_IN_PROGRESS);
+        projects.add(active);
+        FileUtils.saveProjectList(context, projects);
+        ProjectRepository.getInstance().loadProjects(context);
+
+        ProjectExecutionGate gate = ServiceLocator.getInstance().getProjectExecutionGate();
+        WidgetSyncStore store = new WidgetSyncStore(new MemoryBackend(), "test-process");
+        String runId = store.begin(System.currentTimeMillis());
+        CountDownLatch executing = new CountDownLatch(1);
+        CountDownLatch finish = new CountDownLatch(1);
+        WidgetSyncBatch batch = new WidgetSyncBatch(store, gate, new WidgetSyncBatch.Projects() {
+            @Override public java.util.List<String> load() { return Collections.singletonList(active.getFolderName()); }
+            @Override public ProjectModel find(String id) { return ProjectRepository.getInstance().findProject(id); }
+        }, project -> {
+            executing.countDown();
+            if (!finish.await(5, TimeUnit.SECONDS)) throw new IllegalStateException("test timed out");
+            return new WidgetSyncState.Item(project.getFolderName(), WidgetSyncState.Outcome.SUCCESS, "none");
+        });
+        Thread widgetRun = new Thread(() -> batch.run(runId, () -> true, () -> false, () -> {}));
+        widgetRun.start();
+        try {
+            org.junit.Assert.assertTrue(executing.await(5, TimeUnit.SECONDS));
+            try (ActivityScenario<MainActivity> ignored = ActivityScenario.launch(MainActivity.class)) {
+                onView(withText(R.string.application_was_stopped)).inRoot(isDialog()).check(doesNotExist());
+                assertEquals(ProjectModel.STATUS_SYNC_IN_PROGRESS,
+                        ProjectRepository.getInstance().findProject(active.getFolderName()).getStatus());
+            }
+        } finally {
+            finish.countDown();
+            widgetRun.join(5000);
+        }
+    }
+
+    @Test
+    public void staleOperationShowsRecoveryAndResetsOnlyInactiveProjects() {
+        ArrayList<ProjectModel> projects = new ArrayList<>();
+        ProjectModel active = project("active-project", ProjectModel.STATUS_SYNC_IN_PROGRESS);
+        ProjectModel interrupted = project("interrupted-project", ProjectModel.STATUS_TO_SYNC);
+        projects.add(active); projects.add(interrupted);
+        FileUtils.saveProjectList(context, projects);
+        ProjectRepository.getInstance().loadProjects(context);
+
+        ProjectExecutionGate gate = ServiceLocator.getInstance().getProjectExecutionGate();
+        gate.beginBatch("live-widget-test", ProjectExecutionGate.Source.WIDGET);
+        gate.setBatchProjects("live-widget-test", Collections.singleton(active.getFolderName()));
+        try (ActivityScenario<MainActivity> ignored = ActivityScenario.launch(MainActivity.class)) {
+            onView(withText(R.string.application_was_stopped)).inRoot(isDialog()).check(matches(isDisplayed()));
+            onView(withText(R.string.application_recovery_reset)).inRoot(isDialog()).perform(click());
+            assertEquals(ProjectModel.STATUS_SYNC_IN_PROGRESS,
+                    ProjectRepository.getInstance().findProject(active.getFolderName()).getStatus());
+            assertEquals(ProjectModel.STATUS_READY,
+                    ProjectRepository.getInstance().findProject(interrupted.getFolderName()).getStatus());
+        } finally {
+            gate.finishBatch("live-widget-test");
+        }
+    }
+
     private void makePendingProjectIneligible(ActivityScenario<MainActivity> scenario) {
         scenario.onActivity(activity -> ProjectRepository.getInstance().getProjects().get(0)
                 .setStatus(ProjectModel.STATUS_SYNC_IN_PROGRESS));
+    }
+
+    private ProjectModel project(String id, int status) {
+        ProjectModel project = new ProjectModel(
+                "https://example.invalid/notes.git", "user", "token", "content://notes");
+        project.folderName = id;
+        project.setStatus(status);
+        project.setLastSync(0);
+        return project;
     }
 
     private SharedPreferencesStartupSyncSettings repository() {
