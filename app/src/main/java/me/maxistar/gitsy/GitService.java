@@ -103,6 +103,7 @@ public class GitService {
                         ProjectTransportAuthenticationFactory authenticationFactory,
                         SyncProgressTracker progress) throws Exception {
         SshConnectionResolution ssh = resolveSsh(project);
+        boolean oauth = project.getAuthenticationType() == ProjectAuthenticationType.OAUTH;
         try (GitTransportAuthentication authentication = ssh == null
                 ? authenticationFactory.create(project, operationId(project, "sync"))
                 : authenticationFactory.create(project, operationId(project, "sync"), ssh);
@@ -115,6 +116,7 @@ public class GitService {
             }
             try {
                 org.eclipse.jgit.api.PullCommand command = git.pull().setRebase(false).setTimeout(networkTimeout);
+                if (oauth) command.setRemote(oauthRemote(git, project));
                 if (progress != null) command.setProgressMonitor(progress.pullMonitor());
                 authentication.apply(command).call();
             } catch (Exception error) {
@@ -132,7 +134,25 @@ public class GitService {
             try {
                 org.eclipse.jgit.api.PushCommand command = git.push().setTimeout(networkTimeout);
                 if (progress != null) command.setProgressMonitor(progress.pushMonitor());
-                authentication.apply(command).call();
+                if (oauth) {
+                    command.setRemote(oauthRemote(git, project));
+                    try (GitTransportAuthentication pushAuth = authenticationFactory.create(
+                            project, operationId(project, "push"))) {
+                        for (org.eclipse.jgit.transport.PushResult result : pushAuth.apply(command).call()) {
+                            for (org.eclipse.jgit.transport.RemoteRefUpdate update : result.getRemoteUpdates()) {
+                                switch (update.getStatus()) {
+                                    case OK:
+                                    case UP_TO_DATE:
+                                        break;
+                                    default:
+                                        throw new OAuthClient.RepositoryDenied();
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    authentication.apply(command).call();
+                }
             } catch (Exception error) {
                 authentication.rethrowHostFailure();
                 throw error;
@@ -169,6 +189,19 @@ public class GitService {
                 || !status.getModified().isEmpty() || !status.getAdded().isEmpty()
                 || !status.getRemoved().isEmpty();
     }
+    static String oauthRemote(Git git, ProjectModel project) throws IOException {
+        // JGit pull resolves remote.<name>.url before opening the transport.
+        String remote = org.eclipse.jgit.lib.Constants.DEFAULT_REMOTE_NAME;
+        org.eclipse.jgit.lib.StoredConfig config = git.getRepository().getConfig();
+        String[] urls = config.getStringList("remote", remote, "url");
+        String[] pushUrls = config.getStringList("remote", remote, "pushurl");
+        if (urls.length != 1 || !urls[0].equals(project.getRepoUrl())
+                || pushUrls.length != 0 && (pushUrls.length != 1 || !pushUrls[0].equals(urls[0]))) {
+            throw new OAuthClient.RepositoryDenied();
+        }
+        return remote;
+    }
+
     static SshConnectionResolution resolveSsh(ProjectModel project) throws Exception {
         return project.getAuthenticationType() == ProjectAuthenticationType.SSH_KEY
                 ? SshRepositoryUri.resolve(project.getRepoUrl(), project.getUserName(),

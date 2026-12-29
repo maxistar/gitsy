@@ -51,6 +51,20 @@ public class EditProjectActivity extends AppCompatActivity {
 
     private static final int REQUEST_CODE_OPEN_TEST_DIRECTORY = 2;
 
+    private String account;
+    private long repositoryId;
+    private String selectedUrl;
+    private ProjectModel original;
+    private static final int PICK_OAUTH = 701;
+
+    private boolean oauthMode() {
+        return authenticationTypeGroup.getCheckedRadioButtonId() == R.id.authenticationTypeOAuth;
+    }
+
+    private void bindSelection(ProjectModel project) {
+        if (oauthMode()) project.bindOAuth(account, repositoryId);
+    }
+
     private int editPosition = -1; // -1 means we're creating a new project
 
     @Override
@@ -80,6 +94,15 @@ public class EditProjectActivity extends AppCompatActivity {
 
         viewModel = new ViewModelProvider(this).get(ProjectViewModel.class);
 
+        findViewById(R.id.chooseRepository).setOnClickListener(v -> {
+            Intent picker = new Intent(this, OAuthActivity.class);
+            if (original != null) {
+                picker.putExtra("account", original.oauthAccount);
+                picker.putExtra("repository", original.repositoryId);
+            }
+            startActivityForResult(picker, PICK_OAUTH);
+        });
+
         // Check if we're editing an existing project
         Intent intent = getIntent();
         if (intent != null && intent.hasExtra("position")) {
@@ -93,6 +116,17 @@ public class EditProjectActivity extends AppCompatActivity {
                             && project.getAuthenticationType() == ProjectAuthenticationType.HTTPS
                             && project.getCloneFailureCategory()
                             == CloneFailureCategory.AUTHENTICATION;
+                    if (project.getAuthenticationType() == ProjectAuthenticationType.OAUTH) {
+                        original = project;
+                        account = project.oauthAccount;
+                        repositoryId = project.repositoryId;
+                        selectedUrl = project.getRepoUrl();
+                        authenticationTypeGroup.check(R.id.authenticationTypeOAuth);
+                        findViewById(R.id.authenticationTypeHttps).setEnabled(false);
+                        findViewById(R.id.authenticationTypeSsh).setEnabled(false);
+                    } else {
+                        findViewById(R.id.authenticationTypeOAuth).setEnabled(false);
+                    }
                     repoUrlEditor.setText(project.getRepoUrl());
                     userNameEditor.setText(project.getUserName());
                     passwordEditor.setText(project.getPassword());
@@ -148,6 +182,11 @@ public class EditProjectActivity extends AppCompatActivity {
             validateFields();
         });
 
+        if (savedInstanceState != null && savedInstanceState.containsKey("oauthAccount")) {
+            account = savedInstanceState.getString("oauthAccount");
+            repositoryId = savedInstanceState.getLong("oauthRepository");
+            selectedUrl = savedInstanceState.getString("oauthUrl");
+        }
         // Initial validation
         renderAuthenticationMode();
         validateFields();
@@ -182,9 +221,11 @@ public class EditProjectActivity extends AppCompatActivity {
             if (resolution == null) { saveButton.setEnabled(false); return; }
             candidate.useSshKeyAuthentication(resolution.getUsername(), resolution.getPort());
         }
+        bindSelection(candidate);
         boolean valid = new ProjectAuthenticationValidator().validate(candidate)
                 == ProjectAuthenticationValidator.Result.VALID;
         if (isSshMode()) valid = valid && hasGlobalSshKey();
+        if (oauthMode()) valid &= repoUrl.equals(selectedUrl);
         saveButton.setEnabled(valid);
     }
 
@@ -199,7 +240,17 @@ public class EditProjectActivity extends AppCompatActivity {
         httpsNote.setVisibility(ssh ? View.GONE : View.VISIBLE);
         sshKeyAvailability.setText(hasGlobalSshKey()
                 ? R.string.ssh_key_available : R.string.ssh_key_unavailable);
-        if (ssh) renderSshConnection();
+        boolean oauth = oauthMode();
+        findViewById(R.id.chooseRepository).setVisibility(oauth ? View.VISIBLE : View.GONE);
+        repoUrlEditor.setEnabled(!oauth);
+        if (oauth) {
+            passwordEditor.setVisibility(View.GONE);
+            tokenNote.setVisibility(View.GONE);
+            httpsNote.setVisibility(View.GONE);
+            userNameEditor.setEnabled(false);
+            repoUrlEditor.setText(selectedUrl);
+            userNameEditor.setText(account);
+        } else if (ssh) renderSshConnection();
         else userNameEditor.setEnabled(true);
     }
 
@@ -261,6 +312,14 @@ public class EditProjectActivity extends AppCompatActivity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == PICK_OAUTH && resultCode == RESULT_OK && data != null) {
+            account = data.getStringExtra("account");
+            repositoryId = data.getLongExtra("repository", 0);
+            selectedUrl = data.getStringExtra("address");
+            renderAuthenticationMode();
+            validateFields();
+            return;
+        }
 
         if (requestCode == REQUEST_CODE_OPEN_DIRECTORY && resultCode == RESULT_OK) {
             Uri folderUri = data.getData();
@@ -322,6 +381,9 @@ public class EditProjectActivity extends AppCompatActivity {
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         manualSyncNotificationPermission.saveInstanceState(outState);
+        outState.putString("oauthAccount", account);
+        outState.putString("oauthUrl", selectedUrl);
+        outState.putLong("oauthRepository", repositoryId);
         super.onSaveInstanceState(outState);
     }
 
@@ -347,6 +409,7 @@ public class EditProjectActivity extends AppCompatActivity {
             if (resolution == null) return;
             project.useSshKeyAuthentication(resolution.getUsername(), resolution.getPort());
         }
+        bindSelection(project);
         // Add new project
         viewModel.addProject(getApplicationContext(), project);
 
@@ -388,12 +451,18 @@ public class EditProjectActivity extends AppCompatActivity {
                     if (resolution == null) return;
                     project.useSshKeyAuthentication(resolution.getUsername(), resolution.getPort());
                 }
+                bindSelection(project);
+                if (oauthMode() && !rUrl.equals(selectedUrl)) return;
                 project.folderName = currentProjects.get(editPosition).getFolderName();
                 project.status = currentProjects.get(editPosition).getStatus();
                 project.cloneFailureCategory = currentProjects.get(editPosition)
                         .getCloneFailureCategory();
                 project.lastSync = currentProjects.get(editPosition).getLastSync();
                 project.numberFiles = currentProjects.get(editPosition).getNumberFiles();
+                if (oauthMode()) {
+                    project.setSyncFailureCategory(currentProjects.get(editPosition).getSyncFailureCategory());
+                    if (project.status == ProjectModel.STATUS_CLONING_ERROR) authenticationRecovery = true;
+                }
                 if (authenticationRecovery) {
                     project.setCloneFailureCategory(CloneFailureCategory.NONE);
                     project.setStatus(ProjectModel.STATUS_TO_CLONE);

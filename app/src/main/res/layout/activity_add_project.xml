@@ -41,7 +41,19 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="24dp"
             android:text="@string/authentication_ssh_key" />
+        <RadioButton
+            android:id="@+id/authenticationTypeOAuth"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/oauth_method" />
     </RadioGroup>
+
+    <Button
+        android:id="@+id/chooseRepository"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:visibility="gone"
+        android:text="@string/oauth_choose" />
 
     <EditText
         android:id="@+id/repoUrlEditor"

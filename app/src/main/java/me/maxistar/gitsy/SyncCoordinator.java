@@ -10,7 +10,7 @@ final class SyncCoordinator {
     }
 
     interface SafExporter {
-        void copyToSaf(ProjectModel project) throws Exception;
+        int copyToSaf(ProjectModel project) throws Exception;
     }
 
     interface Clock {
@@ -70,7 +70,8 @@ final class SyncCoordinator {
         try {
             importer.copyFromSaf(project);
             gitSynchronizer.synchronize(project);
-            exporter.copyToSaf(project);
+            int totalFiles = exporter.copyToSaf(project);
+            project.setNumberFiles(totalFiles);
             project.setStatus(ProjectModel.STATUS_READY);
             project.setLastSync(clock.currentTimeMillis());
             stateReporter.stateChanged(project);

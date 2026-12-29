@@ -11,6 +11,12 @@ final class SyncFailureClassifier {
     SyncFailureCategory classify(Exception error, ProjectModel project) {
         Throwable current = error;
         while (current != null) {
+            if (current instanceof OAuthClient.RepositoryDenied) {
+                return SyncFailureCategory.REPOSITORY_ACCESS;
+            }
+            if (current instanceof OAuthSession.Reconnect) {
+                return SyncFailureCategory.AUTHENTICATION;
+            }
             if (current instanceof SshHostTrustRequiredException
                     || current instanceof SshHostKeyChangedException
                     || current instanceof SshIdentityAccessException) {

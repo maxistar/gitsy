@@ -1,0 +1,20 @@
+<resources>
+    <string name="oauth_choose">Выбрать репозиторий</string>
+    <string name="oauth_accounts">Подключённые аккаунты</string>
+    <string name="oauth_connect">Подключить %s</string>
+    <string name="oauth_install">Настроить доступ на GitHub</string>
+    <string name="oauth_scope">GitLab разрешит чтение доступных данных API и запись в репозитории за пределами выбранного проекта.</string>
+    <string name="oauth_code">Введите код на GitHub и вернитесь сюда</string>
+    <string name="oauth_search">Поиск по владельцу или названию</string>
+    <string name="oauth_empty">Нет репозиториев. Проверьте членство в проекте или доступ GitHub App.</string>
+    <string name="oauth_disconnect">Отключить %s</string>
+    <string name="oauth_affected">Синхронизация этих проектов приостановится до повторного входа в тот же аккаунт.</string>
+    <string name="oauth_error">Ошибка подключения. Повторите попытку или подключите аккаунт заново.</string>
+    <string name="oauth_disabled">Ожидается регистрация приложения</string>
+    <string name="oauth_loading">Подключение…</string>
+    <string name="oauth_reload">Обновить список</string>
+    <string name="oauth_reconnect">Подключить аккаунт заново</string>
+    <string name="oauth_denied">Проверьте доступ и правила ветки</string>
+    <string name="oauth_readonly_row">%1$s · Нет подтверждения права записи</string>
+    <string name="oauth_grants">Управление доступом</string>
+</resources>

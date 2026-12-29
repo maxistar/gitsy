@@ -32,6 +32,16 @@
             </intent-filter>
         </activity>
         <activity android:name=".EditProjectActivity" />
+        <activity android:name=".OAuthActivity" android:exported="false" android:launchMode="singleTop" />
+        <activity android:name=".OAuthCallbackActivity" android:exported="true"
+            android:excludeFromRecents="true" android:noHistory="true">
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="gitsy.de" android:path="/oauth/gitlab/callback" />
+            </intent-filter>
+        </activity>
         <activity android:name=".SettingsActivity" />
         <activity android:name=".WidgetSyncDetailsActivity" android:exported="false" />
         <service android:name=".WidgetSyncService" android:exported="false" android:foregroundServiceType="dataSync" />

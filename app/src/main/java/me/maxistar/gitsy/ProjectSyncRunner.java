@@ -59,9 +59,10 @@ final class ProjectSyncRunner {
                     progressTracker.beginExport();
                     progress.onPhase(Phase.EXPORT);
                     try {
-                        storage.copyToSaf(context, current.getFolderName(),
+                        int totalFiles = storage.copyToSaf(context, current.getFolderName(),
                                 Uri.parse(current.getFolderUri()));
                         progressTracker.complete();
+                        return totalFiles;
                     } catch (Exception error) {
                         throw SafAccessException.wrapIfAccessFailure(error);
                     }
