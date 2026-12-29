@@ -4,6 +4,7 @@ public enum SyncFailureCategory {
     NONE("none", false),
     TRANSIENT("transient", false),
     AUTHENTICATION("authentication", true),
+    REPOSITORY_ACCESS("repository_access", true),
     SSH_ATTENTION("ssh_attention", true),
     FOLDER_ACCESS("folder_access", true),
     STORAGE("storage", true),

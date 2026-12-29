@@ -2,6 +2,7 @@ package me.maxistar.gitsy;
 
 public enum ProjectAuthenticationType {
     HTTPS("https"),
+    OAUTH("oauth"),
     SSH_KEY("ssh_key");
 
     private final String serializedValue;

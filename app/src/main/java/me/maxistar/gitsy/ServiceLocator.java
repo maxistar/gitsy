@@ -55,8 +55,10 @@ public class ServiceLocator {
                     new EncryptedFileSshPassphraseRepository(application, encryptor));
         }
         ensureSshHostTrust(application);
-        return new ProjectTransportAuthenticationFactory(
+        ProjectTransportAuthenticationFactory factory = new ProjectTransportAuthenticationFactory(
                 sshIdentityMaterialLoader, sshHostTrustCoordinator);
+        factory.oauth = new OAuthClient(application);
+        return factory;
     }
 
     private void ensureSshHostTrust(android.content.Context context) {

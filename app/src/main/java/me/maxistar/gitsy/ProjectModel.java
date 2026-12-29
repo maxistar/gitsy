@@ -23,6 +23,16 @@ public class ProjectModel {
     String userName;
 
     String password;
+    String oauthAccount;
+    long repositoryId;
+
+    void bindOAuth(String account, long id) {
+        authenticationType = ProjectAuthenticationType.OAUTH;
+        oauthAccount = account;
+        repositoryId = id;
+        userName = account;
+        password = null;
+    }
 
     ProjectAuthenticationType authenticationType = ProjectAuthenticationType.HTTPS;
 

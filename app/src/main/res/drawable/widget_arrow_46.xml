@@ -1,0 +1,16 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp" android:height="32dp" android:viewportWidth="32" android:viewportHeight="32">
+    <!-- Opposite arc and head share the same geometry. -->
+    <group android:pivotX="16" android:pivotY="16" android:rotation="180">
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="2" android:strokeLineJoin="round"
+            android:pathData="M16.45,3 L18.22,3 L19.99,3 L21.76,3 L23.53,3 L25.3,3.01 L26.98,3.52 L28.28,4.7 L28.94,6.33 L29,8.09 L29,9.86 L29,11.63 L29,13.4 L29,15.17 L29,16.94 L29,18.71 L29,20.48 L29,22.25 L29,24.02 L28.92,25.78 L28.21,27.39 L26.88,28.53 L25.19,29 L23.42,29 L21.65,29" />
+        <group android:translateX="11.95" android:translateY="3" android:rotation="360">
+            <path android:fillColor="#FFFFFF" android:pathData="M3,0 L-3,-3.5 L-3,3.5 Z" />
+        </group>
+    </group>
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="2" android:strokeLineJoin="round"
+        android:pathData="M16.45,3 L18.22,3 L19.99,3 L21.76,3 L23.53,3 L25.3,3.01 L26.98,3.52 L28.28,4.7 L28.94,6.33 L29,8.09 L29,9.86 L29,11.63 L29,13.4 L29,15.17 L29,16.94 L29,18.71 L29,20.48 L29,22.25 L29,24.02 L28.92,25.78 L28.21,27.39 L26.88,28.53 L25.19,29 L23.42,29 L21.65,29" />
+    <group android:translateX="11.95" android:translateY="3" android:rotation="360">
+        <path android:fillColor="#FFFFFF" android:pathData="M3,0 L-3,-3.5 L-3,3.5 Z" />
+    </group>
+</vector>

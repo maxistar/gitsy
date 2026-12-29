@@ -18,6 +18,11 @@ public class TestDocumentsProvider extends ContentProvider {
     static final String AUTHORITY = "me.maxistar.gitsync.test.documents";
     static final String ROOT_ID = "root";
     private File root;
+    private volatile boolean failCreate;
+    private volatile boolean failRead;
+    private volatile boolean failWrite;
+    private volatile boolean failDelete;
+    private volatile boolean failQuery;
 
     @Override
     public boolean onCreate() {
@@ -27,6 +32,7 @@ public class TestDocumentsProvider extends ContentProvider {
 
     @Override
     public Cursor query(Uri uri, String[] projection, String selection, String[] selectionArgs, String sortOrder) {
+        if (failQuery) return null;
         try {
             String documentId = DocumentsContract.getDocumentId(uri);
             MatrixCursor cursor = documentCursor(projection);
@@ -48,12 +54,22 @@ public class TestDocumentsProvider extends ContentProvider {
     @Override
     public ParcelFileDescriptor openFile(Uri uri, String mode)
             throws FileNotFoundException {
+        if (mode.contains("r") && failRead) throw new FileNotFoundException("Injected read failure");
+        if (mode.contains("w") && failWrite) throw new FileNotFoundException("Injected write failure");
         return ParcelFileDescriptor.open(resolve(DocumentsContract.getDocumentId(uri)), ParcelFileDescriptor.parseMode(mode));
     }
 
     @Override
     public Bundle call(String method, String arg, Bundle extras) {
         try {
+            if ("testSetFailures".equals(method)) {
+                failCreate = extras != null && extras.getBoolean("create");
+                failRead = extras != null && extras.getBoolean("read");
+                failWrite = extras != null && extras.getBoolean("write");
+                failDelete = extras != null && extras.getBoolean("delete");
+                failQuery = extras != null && extras.getBoolean("query");
+                return Bundle.EMPTY;
+            }
             if ("android:createDocument".equals(method)) {
                 Uri parentUri = extras.getParcelable("uri");
                 String documentId = createDocument(
@@ -77,6 +93,7 @@ public class TestDocumentsProvider extends ContentProvider {
 
     private String createDocument(String parentDocumentId, String mimeType, String displayName)
             throws FileNotFoundException {
+        if (failCreate) throw new FileNotFoundException("Injected create failure");
         File parent = resolve(parentDocumentId);
         File child = new File(parent, displayName);
         try {
@@ -91,6 +108,7 @@ public class TestDocumentsProvider extends ContentProvider {
     }
 
     private void deleteDocument(String documentId) throws FileNotFoundException {
+        if (failDelete) throw new FileNotFoundException("Injected delete failure");
         File file = resolve(documentId);
         if (file.equals(root) || !deleteRecursively(file)) throw new FileNotFoundException("Could not delete " + documentId);
     }

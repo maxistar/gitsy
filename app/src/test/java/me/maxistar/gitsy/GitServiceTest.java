@@ -39,6 +39,41 @@ public class GitServiceTest {
     }
 
     @Test
+    public void oauthPullAndPushUseTheConfiguredRemoteName() throws Exception {
+        commitAndPush(fixture.peer(), "notes/peer.md", "from peer\n", "peer edit");
+        try (Git git = Git.open(workingDirectory)) {
+            String address = git.getRepository().getConfig().getString("remote", "origin", "url");
+            ProjectModel project = new ProjectModel(address, "", "", "folder");
+            project.bindOAuth("github:1", 42);
+            String remote = GitService.oauthRemote(git, project);
+            assertTrue(git.pull().setRemote(remote).setRebase(false).call().isSuccessful());
+            assertEquals("from peer\n", TestFiles.read(workingDirectory, "notes/peer.md"));
+            TestFiles.write(workingDirectory, "notes/mobile.md", "local edit\n");
+            git.add().addFilepattern(".").call();
+            git.commit().setMessage("mobile edit").call();
+            git.push().setRemote(remote).call();
+            fixture.peer().pull().call();
+            assertEquals("local edit\n", TestFiles.read(fixture.peer().getRepository().getWorkTree(),
+                    "notes/mobile.md"));
+        }
+    }
+
+    @Test
+    public void oauthRejectsChangedOriginAndAlternatePushDestination() throws Exception {
+        try (Git git = Git.open(workingDirectory)) {
+            org.eclipse.jgit.lib.StoredConfig config = git.getRepository().getConfig();
+            String address = config.getString("remote", "origin", "url");
+            ProjectModel project = new ProjectModel(address, "", "", "folder");
+            project.bindOAuth("github:1", 42);
+            config.setString("remote", "origin", "pushurl", "https://example.invalid/other.git");
+            assertThrows(IOException.class, () -> GitService.oauthRemote(git, project));
+            config.unset("remote", "origin", "pushurl");
+            config.setString("remote", "origin", "url", "https://example.invalid/other.git");
+            assertThrows(IOException.class, () -> GitService.oauthRemote(git, project));
+        }
+    }
+
+    @Test
     public void cloneUsesRemoteDefaultBranchAndTrackingConfiguration() throws Exception {
         try (Git git = Git.open(workingDirectory)) {
             assertEquals(Constants.MASTER, git.getRepository().getBranch());

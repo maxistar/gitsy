@@ -57,6 +57,34 @@ public class WidgetSyncAndroidTest {
         return hardware.contains("ranchu") || hardware.contains("goldfish")
                 || model.contains("sdk_gphone") || fingerprint.startsWith("generic");
     }
+    @Test public void arrowLoopAndRestingMarkFollowEveryState() {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            for (boolean expanded : new boolean[]{false, true}) {
+                WidgetSyncState state = new WidgetSyncState();
+                View row = WidgetSyncPresentation.layout(context, state, 1, expanded).apply(context, null);
+                android.widget.ProgressBar progress = row.findViewById(R.id.widget_sync_progress);
+                android.graphics.drawable.AnimationDrawable loop =
+                        (android.graphics.drawable.AnimationDrawable) progress.getIndeterminateDrawable();
+                assertFalse(loop.isOneShot());
+                int duration = 0;
+                for (int i = 0; i < loop.getNumberOfFrames(); i++) duration += loop.getDuration(i);
+                assertTrue(Math.abs(duration - 3000) < 100);
+                for (WidgetSyncState.Status status : WidgetSyncState.Status.values()) {
+                    state.status = status;
+                    WidgetSyncPresentation.layout(context, state, 1, expanded).reapply(context, row);
+                    boolean running = status == WidgetSyncState.Status.RUNNING;
+                    View action = row.findViewById(R.id.widget_sync_action);
+                    assertEquals(!running, action.isEnabled());
+                    assertTrue(action.getContentDescription().toString().contains(WidgetSyncPresentation.primaryText(context, state)));
+                    assertEquals(running ? View.VISIBLE : View.GONE, progress.getVisibility());
+                    assertEquals(running ? View.INVISIBLE : View.VISIBLE, row.findViewById(R.id.widget_sync_icon).getVisibility());
+                    assertEquals(status == WidgetSyncState.Status.NEVER ? View.GONE : View.VISIBLE,
+                            row.findViewById(R.id.widget_sync_badge).getVisibility());
+                }
+            }
+        });
+    }
+
     @Test public void offlineAndRejectedRequestsDoNotStartWorkOrChangeProjects() {
         ProjectModel p = project("offline-project"); AtomicBoolean launched = new AtomicBoolean();
         SyncAllWidgetProvider.request(context, () -> false, command -> launched.set(true));

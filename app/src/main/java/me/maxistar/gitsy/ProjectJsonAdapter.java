@@ -49,6 +49,10 @@ public class ProjectJsonAdapter implements JsonSerializer<ProjectModel>, JsonDes
         if (src.authenticationType == ProjectAuthenticationType.SSH_KEY) {
             obj.addProperty("sshPort", src.sshPort);
         }
+        if (src.authenticationType == ProjectAuthenticationType.OAUTH) {
+            obj.addProperty("oauthAccount", src.oauthAccount);
+            obj.addProperty("repositoryId", src.repositoryId);
+        }
         obj.addProperty("lastSync", src.lastSync);
         obj.addProperty("numberFiles", src.numberFiles);
         obj.addProperty("status", src.status);
@@ -91,6 +95,9 @@ public class ProjectJsonAdapter implements JsonSerializer<ProjectModel>, JsonDes
             } catch (IllegalArgumentException exception) {
                 throw new JsonParseException("Unsupported project authentication type", exception);
             }
+        }
+        if (p.authenticationType == ProjectAuthenticationType.OAUTH) {
+            p.bindOAuth(obj.get("oauthAccount").getAsString(), obj.get("repositoryId").getAsLong());
         }
         if (p.authenticationType == ProjectAuthenticationType.SSH_KEY) {
             p.sshPort = intValue(obj, "sshPort", 22);

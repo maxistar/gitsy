@@ -15,6 +15,23 @@ public class SyncCoordinatorTest {
     private static final long NOW = 424242L;
 
     @Test
+    public void successfulSyncPublishesCurrentCountAfterAdditionsAndDeletions() {
+        ProjectModel project = project();
+        project.setNumberFiles(2);
+        java.util.Queue<Integer> counts = new java.util.ArrayDeque<>(Arrays.asList(3, 1, 0));
+        List<Integer> published = new ArrayList<>();
+        SyncCoordinator coordinator = new SyncCoordinator(
+                current -> { }, current -> { }, current -> counts.remove(), () -> NOW,
+                current -> {
+                    if (current.getStatus() == ProjectModel.STATUS_READY) {
+                        published.add(current.getNumberFiles());
+                    }
+                });
+        for (int i = 0; i < 3; i++) assertTrue(coordinator.synchronize(project).isSuccess());
+        assertEquals(Arrays.asList(3, 1, 0), published);
+    }
+
+    @Test
     public void successRunsOperationsInOrderAndUpdatesMetadataOnce() {
         List<String> calls = Collections.synchronizedList(new ArrayList<>());
         ProjectModel project = project();
@@ -26,6 +43,7 @@ public class SyncCoordinatorTest {
         assertEquals(Arrays.asList("state:4", "import", "git", "export", "clock", "state:2"), calls);
         assertEquals(ProjectModel.STATUS_READY, project.getStatus());
         assertEquals(NOW, project.getLastSync());
+        assertEquals(3, project.getNumberFiles());
         assertEquals(1, count(calls, "clock"));
     }
 
@@ -43,7 +61,9 @@ public class SyncCoordinatorTest {
     public void exportFailureDoesNotRecordSuccess() {
         List<String> calls = new ArrayList<>();
         ProjectModel project = project();
+        project.setNumberFiles(2);
         SyncCoordinator.Result result = coordinator(calls, null, null, "export").synchronize(project);
+        assertEquals(2, project.getNumberFiles());
         assertFalse(result.isSuccess());
         assertEquals(ProjectModel.STATUS_SYNC_ERROR, project.getStatus());
         assertEquals(0L, project.getLastSync());
@@ -74,7 +94,7 @@ public class SyncCoordinatorTest {
                     if (!releaseImport.await(5, TimeUnit.SECONDS)) throw new AssertionError("Timed out");
                 },
                 project -> calls.add("git"),
-                project -> calls.add("export"),
+                project -> { calls.add("export"); return 0; },
                 () -> NOW,
                 project -> calls.add("state:" + project.getStatus()));
 
@@ -109,7 +129,7 @@ public class SyncCoordinatorTest {
         return new SyncCoordinator(
                 project -> { calls.add("import"); failIf(importFailure); },
                 project -> { calls.add("git"); failIf(gitFailure); },
-                project -> { calls.add("export"); failIf(exportFailure); },
+                project -> { calls.add("export"); failIf(exportFailure); return 3; },
                 () -> { calls.add("clock"); return NOW; },
                 project -> calls.add("state:" + project.getStatus()));
     }

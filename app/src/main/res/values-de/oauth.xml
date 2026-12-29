@@ -1,0 +1,20 @@
+<resources>
+    <string name="oauth_choose">Repository auswählen</string>
+    <string name="oauth_accounts">Verbundene Konten</string>
+    <string name="oauth_connect">%s verbinden</string>
+    <string name="oauth_install">GitHub-Zugriff verwalten</string>
+    <string name="oauth_scope">GitLab erlaubt das Lesen zugänglicher API-Daten und Schreiben in weitere Repositorys.</string>
+    <string name="oauth_code">Code auf GitHub eingeben und hierher zurückkehren</string>
+    <string name="oauth_search">Nach Inhaber oder Repository suchen</string>
+    <string name="oauth_empty">Keine Treffer. Mitgliedschaft oder GitHub-Zugriff prüfen.</string>
+    <string name="oauth_disconnect">%s trennen</string>
+    <string name="oauth_affected">Synchronisierung pausiert bis zur erneuten Anmeldung mit demselben Konto.</string>
+    <string name="oauth_error">Verbindung fehlgeschlagen. Erneut versuchen oder Konto neu verbinden.</string>
+    <string name="oauth_disabled">Einrichtung ausstehend</string>
+    <string name="oauth_loading">Verbindung wird hergestellt…</string>
+    <string name="oauth_reload">Neu laden</string>
+    <string name="oauth_reconnect">Konto neu verbinden</string>
+    <string name="oauth_denied">Zugriff und Branch-Regeln prüfen</string>
+    <string name="oauth_readonly_row">%1$s · Schreibzugriff fehlt</string>
+    <string name="oauth_grants">Berechtigungen verwalten</string>
+</resources>

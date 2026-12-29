@@ -22,6 +22,10 @@ public final class ProjectAuthenticationValidator {
             return Result.INVALID_URL;
         }
 
+        if (project.getAuthenticationType() == ProjectAuthenticationType.OAUTH) {
+            return OAuthDestination.valid(project.oauthAccount, project.repositoryId, project.repoUrl)
+                    ? Result.VALID : Result.INVALID_URL;
+        }
         String scheme = uri.getScheme();
         if (project.getAuthenticationType() == ProjectAuthenticationType.HTTPS) {
             if (isBlank(project.getUserName())) return Result.MISSING_USERNAME;

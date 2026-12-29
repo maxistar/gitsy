@@ -61,7 +61,9 @@ public class ProjectAdapter extends RecyclerView.Adapter<ProjectAdapter.ProjectV
         holder.filesFullView.setText(fileMetadata);
         holder.compactStatusRow.setVisibility(fullWidthStatus ? View.GONE : View.VISIBLE);
         holder.fullStatusGroup.setVisibility(fullWidthStatus ? View.VISIBLE : View.GONE);
-        boolean authenticationFailure = project.getAuthenticationType() == ProjectAuthenticationType.HTTPS
+        boolean oauth = project.getAuthenticationType() == ProjectAuthenticationType.OAUTH;
+        holder.checkCredentials.setText(oauth ? R.string.oauth_reconnect : R.string.check_credentials);
+        boolean authenticationFailure = (oauth || project.getAuthenticationType() == ProjectAuthenticationType.HTTPS)
                 && (project.getCloneFailureCategory() == CloneFailureCategory.AUTHENTICATION
                 || project.getSyncFailureCategory() == SyncFailureCategory.AUTHENTICATION);
         holder.checkCredentials.setVisibility(authenticationFailure ? View.VISIBLE : View.GONE);
@@ -119,6 +121,9 @@ public class ProjectAdapter extends RecyclerView.Adapter<ProjectAdapter.ProjectV
         }
 
         SyncFailureCategory failure = project.getSyncFailureCategory();
+        if (failure == SyncFailureCategory.REPOSITORY_ACCESS) {
+            return view.getContext().getString(R.string.oauth_denied);
+        }
         if (failure != SyncFailureCategory.NONE) {
             int message = failure == SyncFailureCategory.TRANSIENT
                     ? R.string.scheduled_sync_failure_transient

@@ -24,11 +24,16 @@ android {
     compileSdk 36
 
     defaultConfig {
+        ['githubClientId', 'githubAppSlug', 'gitlabClientId'].each { key ->
+            def value = providers.gradleProperty(key).getOrElse('')
+            if (!(value ==~ /[A-Za-z0-9_-]*/)) throw new GradleException("Invalid ${key}")
+            resValue 'string', key, value
+        }
         applicationId "me.maxistar.gitsy"
         minSdk 24
         targetSdk 36
-        versionCode 12
-        versionName "0.1.7"
+        versionCode 13
+        versionName "0.2.7"
 
         testInstrumentationRunner "me.maxistar.gitsy.TestRunner"
     }

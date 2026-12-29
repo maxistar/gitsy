@@ -8,6 +8,7 @@ import org.eclipse.jgit.transport.URIish;
 import java.util.Objects;
 
 public final class ProjectTransportAuthenticationFactory {
+    OAuthClient oauth;
     private final SshIdentityMaterialLoader identities;
     private final SshHostTrustCoordinator hostTrust;
 
@@ -19,6 +20,10 @@ public final class ProjectTransportAuthenticationFactory {
 
     public GitTransportAuthentication create(ProjectModel project, String operationId)
             throws Exception {
+        if (project.getAuthenticationType() == ProjectAuthenticationType.OAUTH) {
+            if (oauth == null) throw new OAuthSession.Reconnect();
+            return OAuthTransport.create(oauth, project);
+        }
         if (project.getAuthenticationType() == ProjectAuthenticationType.HTTPS) {
             return new GitTransportAuthentication(new UsernamePasswordCredentialsProvider(
                     project.getUserName(), project.getPassword()), null, null);

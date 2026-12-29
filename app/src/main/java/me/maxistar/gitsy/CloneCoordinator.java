@@ -42,6 +42,9 @@ final class CloneCoordinator {
         } catch (Exception error) {
             project.setCloneProgress(null);
             project.setStatus(ProjectModel.STATUS_CLONING_ERROR);
+            if (error instanceof OAuthSession.Reconnect || error instanceof OAuthClient.RepositoryDenied) {
+                project.setCloneFailureCategory(CloneFailureCategory.AUTHENTICATION);
+            }
             if (error instanceof HttpsCloneException) {
                 project.setCloneFailureCategory(((HttpsCloneException) error).getCategory());
             }

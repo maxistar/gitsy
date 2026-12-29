@@ -1,0 +1,21 @@
+<resources>
+    <string name="oauth_method" translatable="false">OAuth</string>
+    <string name="oauth_choose">Choose repository</string>
+    <string name="oauth_accounts">Connected accounts</string>
+    <string name="oauth_connect">Connect %s</string>
+    <string name="oauth_install">Manage GitHub repository access</string>
+    <string name="oauth_scope">GitLab allows reading accessible API data and writing to repositories beyond the selected project.</string>
+    <string name="oauth_code">Enter this code on GitHub and return here</string>
+    <string name="oauth_search">Search by owner or repository</string>
+    <string name="oauth_empty">No matching repositories. Check project membership or GitHub installation access.</string>
+    <string name="oauth_disconnect">Disconnect %s</string>
+    <string name="oauth_affected">Sync will pause for these projects until you reconnect the same account.</string>
+    <string name="oauth_error">Connection failed. Retry or reconnect the account.</string>
+    <string name="oauth_disabled">Provider setup pending</string>
+    <string name="oauth_loading">Connecting…</string>
+    <string name="oauth_reload">Reload</string>
+    <string name="oauth_reconnect">Reconnect account</string>
+    <string name="oauth_denied">Check repository access and branch rules</string>
+    <string name="oauth_readonly_row">%1$s · Write access unavailable</string>
+    <string name="oauth_grants">Manage grants</string>
+</resources>
