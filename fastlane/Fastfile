@@ -1,6 +1,18 @@
+require_relative "lib/play_release"
+
 default_platform(:android)
 
 platform :android do
+  desc "Create missing release notes templates for the current version"
+  lane :release_prepare do
+    sh("python3", "../scripts/release_tool.py", "prepare")
+  end
+
+  desc "Validate release identity and localized release notes"
+  lane :release_validate do
+    sh("python3", "../scripts/release_tool.py", "validate")
+  end
+
   desc "Fail when a version code already exists on a Google Play track"
   lane :validate_play_version_code do |options|
     version_code = Integer(options.fetch(:version_code))
@@ -28,7 +40,15 @@ platform :android do
       track: track
     ).map(&:to_i)
     if existing.include?(version_code)
-      UI.message("versionCode #{version_code} already exists on #{track}; upload is complete")
+      require "supply"
+      require "supply/options"
+      require "supply/reader"
+      Supply.config = FastlaneCore::Configuration.create(Supply::Options.available_options, {
+        package_name: "me.maxistar.gitsy", json_key: json_key, track: track
+      })
+      metadata = Supply::Reader.new.track_meta
+      UI.user_error!("versionCode #{version_code} exists on #{track}, but its submission status is not confirmed") unless PlayRelease.submitted?(metadata, version_code)
+      UI.message("versionCode #{version_code} already exists on #{track} with a submitted status")
       next
     end
     upload_to_play_store(

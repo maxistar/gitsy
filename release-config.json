@@ -7,7 +7,8 @@
   },
   "tagPrefix": "v",
   "metadataRoot": "fastlane/metadata/android",
-  "requiredLocales": ["en-US", "ru-RU"],
+  "requiredLocales": ["en-US", "ru-RU", "de-DE"],
+  "germanNotesRequiredFromVersionCode": 14,
   "englishLocale": "en-US",
   "placeholderMarkers": ["TODO: RELEASE NOTES", "TODO_RELEASE_NOTES"],
   "playTrack": "alpha"

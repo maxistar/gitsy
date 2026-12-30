@@ -39,6 +39,14 @@ jobs:
         with:
           ref: ${{ steps.requested.outputs.tag }}
           fetch-depth: 0
+      - name: Restore current recovery tooling for historical tags
+        run: |
+          git fetch origin '+refs/heads/master:refs/remotes/origin/master' --tags
+          CODE=$(sed -nE 's/^[[:space:]]*versionCode[[:space:]]+([0-9]+)[[:space:]]*$/\1/p' app/build.gradle)
+          [[ "$CODE" =~ ^[0-9]+$ ]]
+          if [ "$CODE" -lt 14 ]; then
+            git checkout origin/master -- Gemfile Gemfile.lock fastlane/Fastfile fastlane/lib scripts/release_tool.py release-config.json
+          fi
       - name: Verify immutable tag and release identity
         env:
           TAG: ${{ steps.requested.outputs.tag }}
@@ -47,12 +55,6 @@ jobs:
           test "$(git cat-file -t "$TAG")" = tag
           test "$(git rev-parse HEAD)" = "$(git rev-parse "$TAG^{}")"
           python3 scripts/release_tool.py validate --tag "$TAG" --skip-branch --allow-existing-tag
-      - name: Restore Play publishing tooling for historical tags
-        run: |
-          git fetch origin master --tags
-          if [ ! -f Gemfile ]; then
-            git checkout origin/master -- Gemfile Gemfile.lock fastlane scripts/release_tool.py release-config.json
-          fi
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: "3.3"
@@ -160,3 +162,29 @@ jobs:
             metadata_path:"$GITHUB_WORKSPACE/$METADATA_ROOT" \
             json_key:"$RUNNER_TEMP/service-account.json" \
             track:"$TRACK"
+      - name: Prepare website release handoff
+        id: website
+        if: vars.ENABLE_RELEASE_SYNC == 'true'
+        run: |
+          CODE=$(python3 scripts/release_tool.py metadata | python3 -c 'import json,sys; print(json.load(sys.stdin)["versionCode"])')
+          if [ "$CODE" -lt 14 ] && [ ! -f "fastlane/metadata/android/de-DE/changelogs/$CODE.txt" ]; then
+            echo '::warning::Historical tagged release has no German notes; website handoff skipped.'
+            echo 'send=false' >> "$GITHUB_OUTPUT"
+          else
+            python3 scripts/website_release_payload.py > "$RUNNER_TEMP/website-release.json"
+            echo 'send=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Create website-scoped GitHub App token
+        if: steps.website.outputs.send == 'true'
+        id: website-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.WEBSITE_SYNC_APP_ID }}
+          private-key: ${{ secrets.WEBSITE_SYNC_APP_PRIVATE_KEY }}
+          owner: maxistar
+          repositories: gitsy_website
+      - name: Dispatch website update
+        if: steps.website.outputs.send == 'true'
+        env:
+          GH_TOKEN: ${{ steps.website-token.outputs.token }}
+        run: gh api repos/maxistar/gitsy_website/dispatches --method POST --input "$RUNNER_TEMP/website-release.json"
