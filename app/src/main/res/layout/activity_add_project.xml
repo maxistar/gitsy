@@ -30,7 +30,7 @@
             android:id="@+id/authenticationTypeGroup"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal">
+            android:orientation="vertical">
 
             <RadioButton
                 android:id="@+id/authenticationTypeHttps"
@@ -43,7 +43,6 @@
                 android:id="@+id/authenticationTypeSsh"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="24dp"
                 android:text="@string/authentication_ssh_key" />
             <RadioButton
                 android:id="@+id/authenticationTypeOAuth"
