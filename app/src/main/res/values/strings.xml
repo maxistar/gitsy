@@ -27,9 +27,9 @@
     <string name="visit_our_website_gitsy_de">Visit our Website: gitsy.de</string>
     <string name="create_first_project">Clone your first project</string>
     
-    <string name="form_explanation">Please specify username/password* and repository URL.**</string>
-    <string name="token_note">* Please note gitlab/github does not use username passwords. Please use access tokens instead.</string>
-    <string name="https_note">** At the moment only HTTPS git urls are supported. Follow the guide of how to create gitlab/github repository accessed with username/password.</string>
+    <string name="form_explanation">Enter the repository URL and sign-in details.</string>
+    <string name="token_note">This server does not accept your account password. Use an access token.</string>
+    <string name="https_note">HTTPS addresses start with https://. For SSH addresses, choose SSH key.</string>
 
     <string name="application_was_stopped">Synchronization interrupted</string>
     <string name="application_was_stopped_message">Some project synchronization did not finish. You can reset the interrupted project status and start it again. Synchronization through a background service can continue while this screen is closed.</string>
@@ -118,10 +118,10 @@
     <string name="ssh_host_trust">Trust</string><string name="ssh_host_trust_error">The server identity could not be saved.</string>
     <string name="ssh_host_changed_title">SSH server identity changed</string><string name="ssh_host_changed_message">Synchronization was blocked. Review the server fingerprint before replacing its saved identity.</string>
     <string name="ssh_key_missing_title">SSH key required</string><string name="ssh_key_missing_message">Configure or replace the global SSH key in Settings before synchronizing this project.</string>
-    <string name="https_clone_authentication_error">Authentication failed. Check the HTTPS username and token, then retry.</string>
+    <string name="https_clone_authentication_error">Authentication failed. Check the username and the password or access token, then retry.</string>
     <string name="clone_failed_sanitized">The repository could not be cloned. Check the project settings and connection.</string>
     <string name="check_credentials">Check credentials</string>
-    <string name="credential_recovery_guidance">The repository rejected these HTTPS credentials. Check the username and token; saving will retry the clone.</string>
+    <string name="credential_recovery_guidance">The repository rejected these HTTPS credentials. Check the username and the password or access token; saving will retry the clone.</string>
     <string name="save_and_retry">Save and retry</string>
 
     <string name="scheduled_sync_settings_title">Daily background synchronization</string>
@@ -206,4 +206,11 @@
     <string name="commit_author_name">Name</string>
     <string name="commit_author_email">Email</string>
     <string name="commit_author_explanation">Used for commits made by synchronization. Leave blank to use GitSy.</string>
+    <string name="access_token">access token</string>
+    <string name="project_menu_delete">Delete</string>
+    <string name="project_menu_synchronize">Synchronize</string>
+    <string name="project_menu_edit">Edit</string>
+    <string name="no_projects_found">No projects found</string>
+    <string name="non_empty_folder_title">Folder is not empty</string>
+    <string name="non_empty_folder_message">Choose an empty folder to continue.</string>
 </resources>

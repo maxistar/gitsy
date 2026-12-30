@@ -189,9 +189,9 @@ public class ProjectAdapter extends RecyclerView.Adapter<ProjectAdapter.ProjectV
 
         @Override
         public void onCreateContextMenu(ContextMenu menu, View v, ContextMenu.ContextMenuInfo menuInfo) {
-            menu.add(this.getAdapterPosition(), 0, 0, "Delete");
-            menu.add(this.getAdapterPosition(), 1, 1, "Synchronize");
-            menu.add(this.getAdapterPosition(), 2, 2, "Edit");
+            menu.add(this.getAdapterPosition(), 0, 0, R.string.project_menu_delete);
+            menu.add(this.getAdapterPosition(), 1, 1, R.string.project_menu_synchronize);
+            menu.add(this.getAdapterPosition(), 2, 2, R.string.project_menu_edit);
         }
 
     }

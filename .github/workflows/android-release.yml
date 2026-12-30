@@ -162,29 +162,3 @@ jobs:
             metadata_path:"$GITHUB_WORKSPACE/$METADATA_ROOT" \
             json_key:"$RUNNER_TEMP/service-account.json" \
             track:"$TRACK"
-      - name: Prepare website release handoff
-        id: website
-        if: vars.ENABLE_RELEASE_SYNC == 'true'
-        run: |
-          CODE=$(python3 scripts/release_tool.py metadata | python3 -c 'import json,sys; print(json.load(sys.stdin)["versionCode"])')
-          if [ "$CODE" -lt 14 ] && [ ! -f "fastlane/metadata/android/de-DE/changelogs/$CODE.txt" ]; then
-            echo '::warning::Historical tagged release has no German notes; website handoff skipped.'
-            echo 'send=false' >> "$GITHUB_OUTPUT"
-          else
-            python3 scripts/website_release_payload.py > "$RUNNER_TEMP/website-release.json"
-            echo 'send=true' >> "$GITHUB_OUTPUT"
-          fi
-      - name: Create website-scoped GitHub App token
-        if: steps.website.outputs.send == 'true'
-        id: website-token
-        uses: actions/create-github-app-token@v2
-        with:
-          app-id: ${{ secrets.WEBSITE_SYNC_APP_ID }}
-          private-key: ${{ secrets.WEBSITE_SYNC_APP_PRIVATE_KEY }}
-          owner: maxistar
-          repositories: gitsy_website
-      - name: Dispatch website update
-        if: steps.website.outputs.send == 'true'
-        env:
-          GH_TOKEN: ${{ steps.website-token.outputs.token }}
-        run: gh api repos/maxistar/gitsy_website/dispatches --method POST --input "$RUNNER_TEMP/website-release.json"

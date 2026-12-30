@@ -1,147 +1,152 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:padding="16dp"
     tools:context=".EditProjectActivity">
 
-    <TextView
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/form_explanation"
-        android:textStyle="bold"
-        android:layout_marginBottom="16dp" />
+        android:orientation="vertical"
+        android:padding="16dp">
 
-    <TextView
-        android:id="@+id/credentialRecoveryGuidance"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="16dp"
-        android:text="@string/credential_recovery_guidance"
-        android:visibility="gone" />
-
-    <RadioGroup
-        android:id="@+id/authenticationTypeGroup"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal">
-
-        <RadioButton
-            android:id="@+id/authenticationTypeHttps"
-            android:layout_width="wrap_content"
+        <TextView
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:checked="true"
-            android:text="@string/authentication_https" />
+            android:text="@string/form_explanation"
+            android:textStyle="bold"
+            android:layout_marginBottom="16dp" />
 
-        <RadioButton
-            android:id="@+id/authenticationTypeSsh"
-            android:layout_width="wrap_content"
+        <TextView
+            android:id="@+id/credentialRecoveryGuidance"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="24dp"
-            android:text="@string/authentication_ssh_key" />
-        <RadioButton
-            android:id="@+id/authenticationTypeOAuth"
-            android:layout_width="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:text="@string/credential_recovery_guidance"
+            android:visibility="gone" />
+
+        <RadioGroup
+            android:id="@+id/authenticationTypeGroup"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/oauth_method" />
-    </RadioGroup>
+            android:orientation="horizontal">
 
-    <Button
-        android:id="@+id/chooseRepository"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:visibility="gone"
-        android:text="@string/oauth_choose" />
+            <RadioButton
+                android:id="@+id/authenticationTypeHttps"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="@string/authentication_https" />
 
-    <EditText
-        android:id="@+id/repoUrlEditor"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:hint="@string/repository_url"
-        android:text=""
-        />
+            <RadioButton
+                android:id="@+id/authenticationTypeSsh"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="24dp"
+                android:text="@string/authentication_ssh_key" />
+            <RadioButton
+                android:id="@+id/authenticationTypeOAuth"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/oauth_method" />
+        </RadioGroup>
 
-    <EditText
-        android:id="@+id/userNameEditor"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text=""
-        android:hint="@string/username" />
+        <Button
+            android:id="@+id/chooseRepository"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            android:text="@string/oauth_choose" />
 
-    <TextView
-        android:id="@+id/sshUsernameSource"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:visibility="gone" />
+        <EditText
+            android:id="@+id/repoUrlEditor"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/repository_url"
+            android:text=""
+            />
 
-    <EditText
-        android:id="@+id/passwordEditor"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text=""
-        android:inputType="textPassword"
-        android:hint="@string/password" />
+        <EditText
+            android:id="@+id/userNameEditor"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text=""
+            android:hint="@string/username" />
 
-    <EditText
-        android:id="@+id/sshPortEditor"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:hint="@string/ssh_port"
-        android:inputType="number"
-        android:text="22"
-        android:visibility="gone" />
+        <TextView
+            android:id="@+id/sshUsernameSource"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone" />
 
-    <TextView
-        android:id="@+id/sshPortSource"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:visibility="gone" />
+        <EditText
+            android:id="@+id/passwordEditor"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text=""
+            android:inputType="textPassword"
+            android:hint="@string/password" />
 
-    <TextView
-        android:id="@+id/sshKeyAvailability"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:visibility="gone" />
+        <EditText
+            android:id="@+id/sshPortEditor"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/ssh_port"
+            android:inputType="number"
+            android:text="22"
+            android:visibility="gone" />
 
-    <Button
-        android:id="@+id/buttonSaveProject"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/select_project_folder" />
+        <TextView
+            android:id="@+id/sshPortSource"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone" />
 
-    <TextView
-        android:id="@+id/tokenNote"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
-        android:text="@string/token_note" />
+        <TextView
+            android:id="@+id/sshKeyAvailability"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:visibility="gone" />
 
-    <TextView
-        android:id="@+id/httpsNote"
-        android:layout_marginTop="8dp"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/https_note"
-         />
+        <Button
+            android:id="@+id/buttonSaveProject"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/select_project_folder" />
 
-    <TextView
-        android:id="@+id/readMoreLink"
-        android:layout_marginTop="8dp"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/read_more"
-        android:textColor="@android:color/holo_blue_dark"
-        android:textStyle="bold" />
+        <TextView
+            android:id="@+id/tokenNote"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="@string/token_note" />
 
-    <Button
-        android:id="@+id/testButton"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Create Test Folder"
-        android:visibility="gone"
-        />
+        <TextView
+            android:id="@+id/httpsNote"
+            android:layout_marginTop="8dp"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/https_note"
+             />
 
-</LinearLayout>
+        <TextView
+            android:id="@+id/readMoreLink"
+            android:layout_marginTop="8dp"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/read_more"
+            android:textColor="@android:color/holo_blue_dark"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/testButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Create Test Folder"
+            android:visibility="gone"
+            />
+
+    </LinearLayout>
+</ScrollView>

@@ -27,9 +27,9 @@
     <string name="visit_our_website_gitsy_de">Посетите наш сайт: gitsy.de</string>
     <string name="create_first_project">Склонировать первый проект</string>
 
-    <string name="form_explanation">Укажите имя пользователя/пароль* и URL репозитория.**</string>
-    <string name="token_note">* Обратите внимание, что GitLab/GitHub не используют пары имя пользователя и пароль. Используйте токены доступа.</string>
-    <string name="https_note">** В данный момент поддерживаются только HTTPS-адреса репозиториев. Следуйте инструкции по созданию репозитория GitLab/GitHub с доступом по имени пользователя/паролю.</string>
+    <string name="form_explanation">Укажите URL репозитория и данные для входа.</string>
+    <string name="token_note">Этот сервер не принимает пароль от учётной записи. Используйте токен доступа.</string>
+    <string name="https_note">HTTPS-адреса начинаются с https://. Для SSH-адресов выберите SSH-ключ.</string>
 
     <string name="application_was_stopped">Синхронизация прервана</string>
     <string name="application_was_stopped_message">Синхронизация некоторых проектов не завершилась. Можно сбросить их прерванный статус и запустить синхронизацию снова. Фоновая синхронизация может продолжаться, даже если этот экран закрыт.</string>
@@ -88,10 +88,10 @@
     <string name="ssh_username_fallback">Обязательно, поскольку URL репозитория не содержит имя пользователя</string>
     <string name="ssh_port_fallback">Используется, поскольку URL репозитория не содержит порт</string>
     <string name="ssh_port_default">Порт по умолчанию 22; можно изменить, поскольку URL не содержит порт</string>
-    <string name="https_clone_authentication_error">Ошибка авторизации. Проверьте имя пользователя и HTTPS-токен, затем повторите попытку.</string>
+    <string name="https_clone_authentication_error">Ошибка авторизации. Проверьте имя пользователя и пароль или токен доступа, затем повторите попытку.</string>
     <string name="clone_failed_sanitized">Не удалось клонировать репозиторий. Проверьте настройки проекта и соединение.</string>
     <string name="check_credentials">Проверить данные входа</string>
-    <string name="credential_recovery_guidance">Репозиторий отклонил эти HTTPS-данные. Проверьте имя пользователя и токен; после сохранения клонирование повторится.</string>
+    <string name="credential_recovery_guidance">Репозиторий отклонил эти HTTPS-данные. Проверьте имя пользователя и пароль или токен доступа; после сохранения клонирование повторится.</string>
     <string name="save_and_retry">Сохранить и повторить</string>
     <string name="scheduled_sync_settings_title">Ежедневная фоновая синхронизация</string>
     <string name="scheduled_sync_enable">Синхронизировать проекты ежедневно</string>
@@ -175,4 +175,11 @@
     <string name="commit_author_name">Имя</string>
     <string name="commit_author_email">Email</string>
     <string name="commit_author_explanation">Используется для коммитов при синхронизации. Если оставить пустым, будет указан GitSy.</string>
+    <string name="access_token">токен доступа</string>
+    <string name="project_menu_delete">Удалить</string>
+    <string name="project_menu_synchronize">Синхронизировать</string>
+    <string name="project_menu_edit">Изменить</string>
+    <string name="no_projects_found">Проектов нет</string>
+    <string name="non_empty_folder_title">Папка не пуста</string>
+    <string name="non_empty_folder_message">Чтобы продолжить, выберите пустую папку.</string>
 </resources>

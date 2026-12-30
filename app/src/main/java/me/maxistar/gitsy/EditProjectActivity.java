@@ -169,6 +169,7 @@ public class EditProjectActivity extends AppCompatActivity {
                     }
                     renderSshConnection();
                 }
+                renderSecretField();
                 validateFields();
             }
         };
@@ -236,7 +237,6 @@ public class EditProjectActivity extends AppCompatActivity {
         sshKeyAvailability.setVisibility(ssh ? View.VISIBLE : View.GONE);
         sshUsernameSource.setVisibility(ssh ? View.VISIBLE : View.GONE);
         sshPortSource.setVisibility(ssh ? View.VISIBLE : View.GONE);
-        tokenNote.setVisibility(ssh ? View.GONE : View.VISIBLE);
         httpsNote.setVisibility(ssh ? View.GONE : View.VISIBLE);
         sshKeyAvailability.setText(hasGlobalSshKey()
                 ? R.string.ssh_key_available : R.string.ssh_key_unavailable);
@@ -245,13 +245,20 @@ public class EditProjectActivity extends AppCompatActivity {
         repoUrlEditor.setEnabled(!oauth);
         if (oauth) {
             passwordEditor.setVisibility(View.GONE);
-            tokenNote.setVisibility(View.GONE);
             httpsNote.setVisibility(View.GONE);
             userNameEditor.setEnabled(false);
             repoUrlEditor.setText(selectedUrl);
             userNameEditor.setText(account);
         } else if (ssh) renderSshConnection();
         else userNameEditor.setEnabled(true);
+        renderSecretField();
+    }
+
+    private void renderSecretField() {
+        boolean token = !isSshMode() && !oauthMode()
+                && TokenOnlyHosts.requiresToken(repoUrlEditor.getText().toString());
+        passwordEditor.setHint(token ? R.string.access_token : R.string.password);
+        tokenNote.setVisibility(token ? View.VISIBLE : View.GONE);
     }
 
     private void renderSshConnection() {
@@ -431,8 +438,8 @@ public class EditProjectActivity extends AppCompatActivity {
 
     private void showAlertDialog() {
         new AlertDialog.Builder(this)
-                .setTitle("Non-Empty Folder")
-                .setMessage("The folder must be empty in order to proceed.")
+                .setTitle(R.string.non_empty_folder_title)
+                .setMessage(R.string.non_empty_folder_message)
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> dialog.dismiss())
                 .show();
     }

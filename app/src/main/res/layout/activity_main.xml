@@ -22,7 +22,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginBottom="16dp"
-            android:text="No projects found"
+            android:text="@string/no_projects_found"
             android:textSize="18sp" />
 
         <Button

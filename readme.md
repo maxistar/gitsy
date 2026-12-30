@@ -123,14 +123,6 @@ Configure these GitHub Actions secrets:
 
 `GOOGLE_PLAY_SERVICE_ACCOUNT` contains the compact service-account JSON encoded as base64. The service account must have access to the `me.maxistar.gitsy` Play Console app, the **Google Play Android Developer API** must be enabled, and the `alpha` closed-testing track must exist. The workflows decode signing and service-account material only into temporary runner files; do not commit or paste these values into the repository.
 
-#### Website release synchronization
-
-Automatic website handoff is disabled until the repository variable `ENABLE_RELEASE_SYNC` is set to `true` in both the Android and website repositories. First test the handoff and Pages deployment in a separate non-production environment. Configure a GitHub App installed only on `maxistar/gitsy_website` with repository Contents read/write permission; add its ID and private key to the Android repository secrets `WEBSITE_SYNC_APP_ID` and `WEBSITE_SYNC_APP_PRIVATE_KEY`. Check branch protection allows the website automation to update its release-data file and deploy Pages. Do not enable the variables until those permissions and the non-production test are verified.
-
-After the GitHub release is verified and the Play alpha upload succeeds (or the matching existing version is confirmed with a submitted status), the workflow dispatches the exact tagged metadata to the website. A Play draft does not qualify. The website validates the payload and release URL, builds, commits only the release data and explicitly deploys Pages. The label describes submission to alpha, not Google review or tester availability. Historical tags without German notes skip this handoff with a warning and remain recoverable.
-
-If the handoff or website deployment fails, inspect the Android and website Actions logs. Correct credentials, branch protection, or Pages configuration, then rerun the tagged Android release workflow for the same immutable tag. It verifies existing artifacts and alpha state without rebuilding or republishing an already completed Android release; an identical website update can be retried. The last deployed website stays online if the new build or deployment fails. To stop automatic updates, set `ENABLE_RELEASE_SYNC` to `false` in both repositories. Revert website metadata/deployment separately if needed; never move a release tag or replace signed artifacts.
-
 ### Release recovery
 
 If the version is already on `master` but tag creation did not complete, manually run **Create Android Release** and provide the exact `master` commit SHA. The workflow re-evaluates the version and notes; do not edit the version again.
