@@ -1,0 +1,5 @@
+RELEASE NOTES (0.2.9)
+
+- Improved file synchronization reliability, including safer recovery after interrupted transfers.
+- Added recovery review for interrupted file transfers: choose the Git or folder version and save the other copy outside the project.
+- Improved handling of SAF storage errors and synchronization failures.
