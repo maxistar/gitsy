@@ -169,4 +169,8 @@
     <plurals name="project_time_days_ago"><item quantity="one">%1$d giorno fa</item><item quantity="other">%1$d giorni fa</item></plurals>
     <string name="folder_phone">Telefono</string>
     <string name="folder_unknown">Cartella locale</string>
+    <string name="settings_commit_section">Autore dei commit</string>
+    <string name="commit_author_name">Nome</string>
+    <string name="commit_author_email">Email</string>
+    <string name="commit_author_explanation">Usato per i commit creati dalla sincronizzazione. Lascia vuoto per usare GitSy.</string>
 </resources>

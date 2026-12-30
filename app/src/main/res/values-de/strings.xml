@@ -169,4 +169,8 @@
     <plurals name="project_time_days_ago"><item quantity="one">vor %1$d Tag</item><item quantity="other">vor %1$d Tagen</item></plurals>
     <string name="folder_phone">Telefon</string>
     <string name="folder_unknown">Lokaler Ordner</string>
+    <string name="settings_commit_section">Commit-Autor</string>
+    <string name="commit_author_name">Name</string>
+    <string name="commit_author_email">E-Mail</string>
+    <string name="commit_author_explanation">Wird für Commits der Synchronisierung verwendet. Leer lassen, um GitSy zu verwenden.</string>
 </resources>

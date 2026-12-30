@@ -171,4 +171,8 @@
     <plurals name="project_time_days_ago"><item quantity="one">%1$d дн. назад</item><item quantity="few">%1$d дн. назад</item><item quantity="many">%1$d дн. назад</item><item quantity="other">%1$d дн. назад</item></plurals>
     <string name="folder_phone">Телефон</string>
     <string name="folder_unknown">Локальная папка</string>
+    <string name="settings_commit_section">Автор коммитов</string>
+    <string name="commit_author_name">Имя</string>
+    <string name="commit_author_email">Email</string>
+    <string name="commit_author_explanation">Используется для коммитов при синхронизации. Если оставить пустым, будет указан GitSy.</string>
 </resources>

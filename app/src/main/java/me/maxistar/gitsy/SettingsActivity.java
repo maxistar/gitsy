@@ -48,6 +48,8 @@ public final class SettingsActivity extends AppCompatActivity {
     private TextView intervalLabel;
     private TextView explanation;
     private boolean restoring;
+    private EditText commitName;
+    private EditText commitEmail;
     private EncryptedFileSshIdentityRepository sshIdentities;
     private EncryptedFileSshPassphraseRepository sshPassphrases;
     private SshIdentityImporter sshImporter;
@@ -77,6 +79,12 @@ public final class SettingsActivity extends AppCompatActivity {
         observingSsh = true;
         SshKeyOperation.INSTANCE.observe(sshOperationListener);
         renderSshOperation();
+    }
+
+    @Override protected void onPause() {
+        new CommitIdentity(commitName.getText().toString(), commitEmail.getText().toString())
+                .save(getApplicationContext());
+        super.onPause();
     }
 
     @Override protected void onStop() {
@@ -159,6 +167,12 @@ public final class SettingsActivity extends AppCompatActivity {
         } catch (Exception error) {
             Toast.makeText(this, R.string.ssh_key_error_storage, Toast.LENGTH_LONG).show();
         }
+
+        CommitIdentity identity = CommitIdentity.load(getApplicationContext());
+        commitName = findViewById(R.id.settings_commit_name);
+        commitEmail = findViewById(R.id.settings_commit_email);
+        commitName.setText(identity.savedName());
+        commitEmail.setText(identity.savedEmail());
 
         restoring = true;
         render(repository.load());

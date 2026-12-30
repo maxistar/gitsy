@@ -170,6 +170,75 @@ public class GitServiceTest {
         assertEquals("new note\n", TestFiles.read(fixture.peer().getRepository().getWorkTree(), "notes/new.md"));
     }
 
+    @Test
+    public void newFileIsPushedInOneDescriptiveCommit() throws Exception {
+        TestFiles.write(workingDirectory, "notes/new.md", "new note\n");
+        assertEquals(java.util.Collections.singletonList("GitSy: 1 added"), syncAndReadNewMessages());
+    }
+
+    @Test
+    public void mixedChangesShareOneCommit() throws Exception {
+        TestFiles.write(workingDirectory, "notes/second.md", "second\n");
+        service.syncRepository(workingDirectory, "", "");
+        TestFiles.write(workingDirectory, "notes/initial.md", "edited\n");
+        TestFiles.write(workingDirectory, "notes/third.md", "third\n");
+        assertTrue(new File(workingDirectory, "notes/second.md").delete());
+
+        assertEquals(java.util.Collections.singletonList("GitSy: 1 added, 1 changed, 1 deleted"),
+                syncAndReadNewMessages());
+        try (Git git = Git.open(workingDirectory)) {
+            assertTrue(git.status().call().isClean());
+        }
+    }
+
+    @Test
+    public void conflictMergeSaysSoAndCarriesDeviceAndAuthor() throws Exception {
+        TestFiles.write(workingDirectory, "notes/initial.md", "local line\n");
+        commitAndPush(fixture.peer(), "notes/initial.md", "remote line\n", "remote conflict");
+        GitService phone = new GitService(0, "Pixel 7");
+
+        phone.syncRepository(workingDirectory, "", "", new CommitIdentity("Ann", " "));
+
+        try (Git git = Git.open(workingDirectory)) {
+            org.eclipse.jgit.revwalk.RevCommit head = git.log().setMaxCount(1).call().iterator().next();
+            assertEquals("GitSy: merge with conflicts in 1 file (Pixel 7)", head.getFullMessage());
+            assertEquals(2, head.getParentCount());
+            assertEquals("Ann", head.getAuthorIdent().getName());
+            assertEquals("gitsy@localhost", head.getCommitterIdent().getEmailAddress());
+        }
+    }
+
+    @Test
+    public void cleanMergeCommitUsesConfiguredIdentity() throws Exception {
+        TestFiles.write(workingDirectory, "notes/local.md", "local\n");
+        commitAndPush(fixture.peer(), "notes/remote.md", "remote\n", "remote addition");
+
+        service.syncRepository(workingDirectory, "", "", new CommitIdentity("Ann", "ann@example.invalid"));
+
+        try (Git git = Git.open(workingDirectory)) {
+            org.eclipse.jgit.revwalk.RevCommit head = git.log().setMaxCount(1).call().iterator().next();
+            assertEquals(2, head.getParentCount());
+            assertFalse(head.getFullMessage().contains("conflicts"));
+            assertEquals("ann@example.invalid", head.getAuthorIdent().getEmailAddress());
+        }
+    }
+
+    private java.util.List<String> syncAndReadNewMessages() throws Exception {
+        ObjectId before;
+        try (Git git = Git.open(workingDirectory)) {
+            before = git.getRepository().resolve(Constants.HEAD);
+        }
+        service.syncRepository(workingDirectory, "", "");
+        java.util.List<String> messages = new java.util.ArrayList<>();
+        try (Git git = Git.open(workingDirectory)) {
+            for (org.eclipse.jgit.revwalk.RevCommit commit : git.log()
+                    .addRange(before, git.getRepository().resolve(Constants.HEAD)).call()) {
+                messages.add(commit.getFullMessage());
+            }
+        }
+        return messages;
+    }
+
     private static void commitAndPush(Git git, String path, String contents, String message)
             throws IOException, GitAPIException {
         TestFiles.write(git.getRepository().getWorkTree(), path, contents);

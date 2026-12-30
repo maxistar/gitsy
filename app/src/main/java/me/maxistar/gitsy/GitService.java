@@ -1,6 +1,7 @@
 package me.maxistar.gitsy;
 
 import android.content.Context;
+import android.os.Build;
 import android.util.Log;
 
 import org.eclipse.jgit.api.Git;
@@ -15,8 +16,13 @@ import java.util.UUID;
 public class GitService {
     public static final String TAG = "GitSyDebug";
     private final int networkTimeout;
+    private final String deviceName;
     public GitService() { this(0); }
-    GitService(int networkTimeout) { this.networkTimeout = networkTimeout; }
+    GitService(int networkTimeout) { this(networkTimeout, Build.MODEL); }
+    GitService(int networkTimeout, String deviceName) {
+        this.networkTimeout = networkTimeout;
+        this.deviceName = deviceName;
+    }
 
     public void cloneRepository(Context context, ProjectModel project) throws Exception {
         cloneRepository(context, project, null);
@@ -60,13 +66,13 @@ public class GitService {
 
     public void syncRepository(Context context, ProjectModel project) throws Exception {
         syncRepository(new File(context.getFilesDir(), project.getFolderName()), project,
-                ServiceLocator.getInstance().getTransportAuthenticationFactory(context));
+                ServiceLocator.getInstance().getTransportAuthenticationFactory(context), null, CommitIdentity.load(context));
     }
 
     void syncRepository(Context context, ProjectModel project, SyncProgressTracker progress)
             throws Exception {
         syncRepository(new File(context.getFilesDir(), project.getFolderName()), project,
-                ServiceLocator.getInstance().getTransportAuthenticationFactory(context), progress);
+                ServiceLocator.getInstance().getTransportAuthenticationFactory(context), progress, CommitIdentity.load(context));
     }
 
     void cloneRepository(File target, ProjectModel project,
@@ -102,18 +108,20 @@ public class GitService {
     void syncRepository(File workingDirectory, ProjectModel project,
                         ProjectTransportAuthenticationFactory authenticationFactory,
                         SyncProgressTracker progress) throws Exception {
+        syncRepository(workingDirectory, project, authenticationFactory, progress, CommitIdentity.FALLBACK);
+    }
+
+    private void syncRepository(File workingDirectory, ProjectModel project,
+                        ProjectTransportAuthenticationFactory authenticationFactory,
+                        SyncProgressTracker progress, CommitIdentity identity) throws Exception {
         SshConnectionResolution ssh = resolveSsh(project);
         boolean oauth = project.getAuthenticationType() == ProjectAuthenticationType.OAUTH;
         try (GitTransportAuthentication authentication = ssh == null
                 ? authenticationFactory.create(project, operationId(project, "sync"))
                 : authenticationFactory.create(project, operationId(project, "sync"), ssh);
              Git git = Git.open(workingDirectory)) {
-            org.eclipse.jgit.api.Status status = git.status().call();
-            boolean hasChanges = hasChanges(status);
-            if (hasChanges) {
-                git.add().addFilepattern(".").setUpdate(true).call();
-                git.commit().setMessage("commit message").call();
-            }
+            configureIdentity(git, identity);
+            commitChanges(git);
             try {
                 org.eclipse.jgit.api.PullCommand command = git.pull().setRebase(false).setTimeout(networkTimeout);
                 if (oauth) command.setRemote(oauthRemote(git, project));
@@ -125,11 +133,7 @@ public class GitService {
             }
             if (progress != null) progress.afterPull();
 
-            status = git.status().call();
-            if (hasChanges(status)) {
-                git.add().addFilepattern(".").call();
-                git.commit().setMessage("commit, fix conflicts").call();
-            }
+            commitChanges(git);
             if (progress != null) progress.afterReconciliation();
             try {
                 org.eclipse.jgit.api.PushCommand command = git.push().setTimeout(networkTimeout);
@@ -167,28 +171,66 @@ public class GitService {
                 .setCredentialsProvider(new UsernamePasswordCredentialsProvider(user, password)).call();
     }
     void syncRepository(File directory, String user, String password) throws IOException, GitAPIException {
+        syncRepository(directory, user, password, CommitIdentity.FALLBACK);
+    }
+    void syncRepository(File directory, String user, String password, CommitIdentity identity)
+            throws IOException, GitAPIException {
         try (Git git = Git.open(directory)) {
-            org.eclipse.jgit.api.Status status = git.status().call();
-            if (hasChanges(status)) {
-                git.add().addFilepattern(".").setUpdate(true).call();
-                git.commit().setMessage("commit message").call();
-            }
+            configureIdentity(git, identity);
+            commitChanges(git);
             git.pull().setRebase(false).setTimeout(networkTimeout)
                     .setCredentialsProvider(new UsernamePasswordCredentialsProvider(user, password)).call();
-            status = git.status().call();
-            if (hasChanges(status)) {
-                git.add().addFilepattern(".").call();
-                git.commit().setMessage("commit, fix conflicts").call();
-            }
+            commitChanges(git);
             git.push().setCredentialsProvider(new UsernamePasswordCredentialsProvider(user, password)).call();
         }
     }
 
-    private static boolean hasChanges(org.eclipse.jgit.api.Status status) {
-        return !status.getUncommittedChanges().isEmpty() || !status.getUntracked().isEmpty()
-                || !status.getModified().isEmpty() || !status.getAdded().isEmpty()
-                || !status.getRemoved().isEmpty();
+    /** Pull creates merge commits itself, so the identity has to live in the repository config. */
+    private static void configureIdentity(Git git, CommitIdentity identity) throws IOException {
+        org.eclipse.jgit.lib.StoredConfig config = git.getRepository().getConfig();
+        config.setString("user", null, "name", identity.name());
+        config.setString("user", null, "email", identity.email());
+        config.save();
     }
+
+    /** Commits every addition, modification and deletion, or a resolved merge. Never empty. */
+    private void commitChanges(Git git) throws IOException, GitAPIException {
+        org.eclipse.jgit.api.Status status = git.status().call();
+        int conflicts = status.getConflicting().size();
+        boolean dirty = !status.getUncommittedChanges().isEmpty() || !status.getUntracked().isEmpty();
+        if (dirty) {
+            // The first add covers new files, the update pass covers deletions.
+            git.add().addFilepattern(".").call();
+            git.add().addFilepattern(".").setUpdate(true).call();
+            status = git.status().call();
+        }
+        boolean staged = !status.getAdded().isEmpty() || !status.getChanged().isEmpty()
+                || !status.getRemoved().isEmpty();
+        boolean merging = git.getRepository().getRepositoryState()
+                == org.eclipse.jgit.lib.RepositoryState.MERGING_RESOLVED;
+        if (staged || merging) {
+            git.commit().setMessage(commitMessage(status, conflicts, merging)).call();
+        }
+    }
+
+    private String commitMessage(org.eclipse.jgit.api.Status status, int conflicts, boolean merging) {
+        String summary;
+        if (conflicts > 0) {
+            summary = "merge with conflicts in " + conflicts + (conflicts == 1 ? " file" : " files");
+        } else if (merging) {
+            summary = "merge";
+        } else {
+            java.util.List<String> parts = new java.util.ArrayList<>();
+            if (!status.getAdded().isEmpty()) parts.add(status.getAdded().size() + " added");
+            if (!status.getChanged().isEmpty()) parts.add(status.getChanged().size() + " changed");
+            if (!status.getRemoved().isEmpty()) parts.add(status.getRemoved().size() + " deleted");
+            summary = String.join(", ", parts);
+        }
+        String device = deviceName == null || deviceName.trim().isEmpty()
+                ? "" : " (" + deviceName.trim() + ")";
+        return "GitSy: " + summary + device;
+    }
+
     static String oauthRemote(Git git, ProjectModel project) throws IOException {
         // JGit pull resolves remote.<name>.url before opening the transport.
         String remote = org.eclipse.jgit.lib.Constants.DEFAULT_REMOTE_NAME;

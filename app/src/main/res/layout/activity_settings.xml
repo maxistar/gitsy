@@ -149,6 +149,34 @@
             android:visibility="gone" />
 
         <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="28dp"
+            android:text="@string/settings_commit_section"
+            android:textStyle="bold" />
+
+        <EditText
+            android:id="@+id/settings_commit_name"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:autofillHints="name"
+            android:hint="@string/commit_author_name"
+            android:inputType="textPersonName" />
+
+        <EditText
+            android:id="@+id/settings_commit_email"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:autofillHints="emailAddress"
+            android:hint="@string/commit_author_email"
+            android:inputType="textEmailAddress" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/commit_author_explanation" />
+
+        <TextView
             android:id="@+id/settings_ssh_section"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
