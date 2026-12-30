@@ -23,6 +23,9 @@ public class TestDocumentsProvider extends ContentProvider {
     private volatile boolean failWrite;
     private volatile boolean failDelete;
     private volatile boolean failQuery;
+    private volatile String listing;
+    private volatile String listingId;
+    private volatile int interruptAfter = -1;
 
     @Override
     public boolean onCreate() {
@@ -41,7 +44,26 @@ public class TestDocumentsProvider extends ContentProvider {
                 File[] children = parent.listFiles();
                 if (children == null) throw new FileNotFoundException("Cannot list " + documentId);
                 java.util.Arrays.sort(children, java.util.Comparator.comparing(File::getName));
-                for (File child : children) includeDocument(cursor, child, documentId(child));
+                String fault = documentId.equals(listingId) ? listing : null;
+                for (File child : children) {
+                    if ("empty".equals(fault)) break;
+                    if ("partial".equals(fault) && "b.md".equals(child.getName())) continue;
+                    includeDocument(cursor, child, documentId(child));
+                }
+                if ("interrupt".equals(fault)) {
+                    return new android.database.CursorWrapper(cursor) {
+                        @Override public boolean moveToNext() {
+                            if (getPosition() >= 0) throw new IllegalStateException("Interrupted enumeration");
+                            return super.moveToNext();
+                        }
+                    };
+                }
+                if (fault != null) {
+                    Bundle flags = new Bundle();
+                    if ("error".equals(fault)) flags.putString(DocumentsContract.EXTRA_ERROR, "offline");
+                    else flags.putBoolean(DocumentsContract.EXTRA_LOADING, true);
+                    cursor.setExtras(flags);
+                }
             } else {
                 includeDocument(cursor, resolve(documentId), documentId);
             }
@@ -56,6 +78,20 @@ public class TestDocumentsProvider extends ContentProvider {
             throws FileNotFoundException {
         if (mode.contains("r") && failRead) throw new FileNotFoundException("Injected read failure");
         if (mode.contains("w") && failWrite) throw new FileNotFoundException("Injected write failure");
+        if (mode.contains("w") && interruptAfter == -2) {
+            // Some providers acknowledge a write but publish none of its bytes.
+            return ParcelFileDescriptor.open(new File("/dev/null"), ParcelFileDescriptor.MODE_WRITE_ONLY);
+        }
+        if (mode.contains("w") && interruptAfter >= 0) {
+            // Simulate a provider that truncated the destination and persisted only a prefix.
+            File document = resolve(DocumentsContract.getDocumentId(uri));
+            try (java.io.FileOutputStream stream = new java.io.FileOutputStream(document)) {
+                stream.write("new note".getBytes(java.nio.charset.StandardCharsets.UTF_8), 0, interruptAfter);
+            } catch (IOException error) {
+                throw new FileNotFoundException("Interrupted provider write");
+            }
+            throw new FileNotFoundException("Interrupted provider write");
+        }
         return ParcelFileDescriptor.open(resolve(DocumentsContract.getDocumentId(uri)), ParcelFileDescriptor.parseMode(mode));
     }
 
@@ -67,6 +103,9 @@ public class TestDocumentsProvider extends ContentProvider {
                 failRead = extras != null && extras.getBoolean("read");
                 failWrite = extras != null && extras.getBoolean("write");
                 failDelete = extras != null && extras.getBoolean("delete");
+                listing = extras == null ? null : extras.getString("listing");
+                listingId = extras == null ? ROOT_ID : extras.getString("listingId", ROOT_ID);
+                interruptAfter = extras == null ? -1 : extras.getInt("interruptAfter", -1);
                 failQuery = extras != null && extras.getBoolean("query");
                 return Bundle.EMPTY;
             }

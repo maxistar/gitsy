@@ -1,0 +1,9 @@
+<resources>
+    <string name="saf_review">Controlla file</string>
+    <string name="saf_review_needed">Sincronizzazione sospesa. Controlla il trasferimento interrotto.</string>
+    <string name="saf_review_details">Scrittura di «%1$s» interrotta. Il file nella cartella potrebbe essere incompleto o modificato. Scegli quale versione tenere e salva una copia dell’altra fuori dal progetto. Annulla per conservare entrambe.</string>
+    <string name="saf_keep_git">Tieni versione Git</string>
+    <string name="saf_keep_folder">Tieni versione della cartella</string>
+    <string name="saf_review_retry">Riavvia la sincronizzazione per completare il recupero.</string>
+    <string name="saf_review_blocked">Recupero sospeso. Controlla la cartella originale, i permessi e lo spazio disponibile, poi riprova.</string>
+</resources>

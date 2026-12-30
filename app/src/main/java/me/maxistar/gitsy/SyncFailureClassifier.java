@@ -9,8 +9,10 @@ final class SyncFailureClassifier {
     }
 
     SyncFailureCategory classify(Exception error, ProjectModel project) {
+        if (error instanceof FileUtils.IncompleteListingException) return SyncFailureCategory.TRANSIENT;
         Throwable current = error;
         while (current != null) {
+            if (current instanceof SafRecoveryException) return SyncFailureCategory.SAF_RECOVERY;
             if (current instanceof OAuthClient.RepositoryDenied) {
                 return SyncFailureCategory.REPOSITORY_ACCESS;
             }

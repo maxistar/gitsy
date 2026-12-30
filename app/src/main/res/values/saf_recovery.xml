@@ -1,0 +1,9 @@
+<resources>
+    <string name="saf_review">Review file</string>
+    <string name="saf_review_needed">Sync paused. Review the interrupted file transfer.</string>
+    <string name="saf_review_details">Writing %1$s was interrupted. The folder version may be incomplete or edited. Choose which version to keep, then save the other copy outside the project. Cancel to leave both versions untouched.</string>
+    <string name="saf_keep_git">Keep Git version</string>
+    <string name="saf_keep_folder">Keep folder version</string>
+    <string name="saf_review_retry">Start sync again to finish recovery.</string>
+    <string name="saf_review_blocked">Recovery paused. Check the original folder, access and free space, then try again.</string>
+</resources>

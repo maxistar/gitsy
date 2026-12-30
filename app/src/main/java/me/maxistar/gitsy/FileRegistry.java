@@ -17,6 +17,7 @@ import java.nio.charset.StandardCharsets;
 import com.google.gson.JsonParseException;
 
 public class FileRegistry {
+    String exportId;
 
     public static final String TAG = "GitSyDebug";
 

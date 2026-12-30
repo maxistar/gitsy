@@ -384,6 +384,12 @@ public class MainActivity extends AppCompatActivity implements
 
     @Override
     public void onProjectCheckCredentials(int position) {
+        ProjectModel project = ProjectRepository.getInstance().getProject(position);
+        if (project.getSyncFailureCategory() == SyncFailureCategory.SAF_RECOVERY) {
+            startActivity(new Intent(this, SafRecoveryActivity.class)
+                    .putExtra(SafRecoveryActivity.PROJECT, project.getFolderName()));
+            return;
+        }
         editProjectById(position, true);
     }
 

@@ -61,12 +61,13 @@ public class ProjectAdapter extends RecyclerView.Adapter<ProjectAdapter.ProjectV
         holder.filesFullView.setText(fileMetadata);
         holder.compactStatusRow.setVisibility(fullWidthStatus ? View.GONE : View.VISIBLE);
         holder.fullStatusGroup.setVisibility(fullWidthStatus ? View.VISIBLE : View.GONE);
+        boolean review = project.getSyncFailureCategory() == SyncFailureCategory.SAF_RECOVERY;
         boolean oauth = project.getAuthenticationType() == ProjectAuthenticationType.OAUTH;
-        holder.checkCredentials.setText(oauth ? R.string.oauth_reconnect : R.string.check_credentials);
+        holder.checkCredentials.setText(review ? R.string.saf_review : oauth ? R.string.oauth_reconnect : R.string.check_credentials);
         boolean authenticationFailure = (oauth || project.getAuthenticationType() == ProjectAuthenticationType.HTTPS)
                 && (project.getCloneFailureCategory() == CloneFailureCategory.AUTHENTICATION
                 || project.getSyncFailureCategory() == SyncFailureCategory.AUTHENTICATION);
-        holder.checkCredentials.setVisibility(authenticationFailure ? View.VISIBLE : View.GONE);
+        holder.checkCredentials.setVisibility(review || authenticationFailure ? View.VISIBLE : View.GONE);
     }
 
     private String formatFileMetadata(View view, ProjectModel project) {
@@ -110,6 +111,9 @@ public class ProjectAdapter extends RecyclerView.Adapter<ProjectAdapter.ProjectV
             CloneProgress progress = project.getCloneProgress();
             return progress == null ? view.getContext().getString(R.string.project_status_cloning)
                     : CloneProgressText.row(view.getContext(), progress);
+        }
+        if (project.getSyncFailureCategory() == SyncFailureCategory.SAF_RECOVERY) {
+            return view.getContext().getString(R.string.saf_review_needed);
         }
         if (status == ProjectModel.STATUS_CLONING_ERROR) return view.getContext().getString(R.string.project_status_clone_error);
         if (status == ProjectModel.STATUS_TO_SYNC) return view.getContext().getString(R.string.project_status_ready_to_sync);
