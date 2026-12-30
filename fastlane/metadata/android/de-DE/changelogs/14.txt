@@ -1,0 +1,5 @@
+RELEASE NOTES (0.2.8)
+
+- Zuverlässigere Dateisynchronisierung, einschließlich einer sicheren Wiederherstellung nach unterbrochenen Übertragungen.
+- Bei unterbrochenen Dateiübertragungen kann die Git- oder Ordnerversion behalten und die andere Kopie außerhalb des Projekts gespeichert werden.
+- Verbesserte Behandlung von SAF-Speicherfehlern und Synchronisierungsfehlern.

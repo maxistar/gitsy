@@ -16,4 +16,5 @@ local.properties
 .idea
 app/release
 __pycache__
-
+/vendor
+/.bundle
