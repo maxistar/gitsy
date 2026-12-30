@@ -5,12 +5,12 @@
     
     
       
-      <testcase classname="fastlane.lanes" name="0: default_platform" time="0.000297">
+      <testcase classname="fastlane.lanes" name="0: default_platform" time="0.001354">
         
       </testcase>
     
       
-      <testcase classname="fastlane.lanes" name="1: python3 ../scripts/release_tool.py prepare" time="0.10116">
+      <testcase classname="fastlane.lanes" name="1: python3 ../scripts/release_tool.py prepare" time="0.076874">
         
       </testcase>
     

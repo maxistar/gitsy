@@ -1,0 +1,1 @@
+GitSy synchronisiert ausgewählte lokale Ordner mit Git-Repositories.
