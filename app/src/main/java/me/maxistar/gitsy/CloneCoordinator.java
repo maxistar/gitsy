@@ -34,6 +34,7 @@ final class CloneCoordinator {
             listener.changed(project);
             int totalFiles = export.run(project);
             project.setCloneProgress(null);
+            project.setSyncFailureCategory(SyncFailureCategory.NONE);
             project.setStatus(ProjectModel.STATUS_READY);
             project.setNumberFiles(totalFiles);
             project.setLastSync(clock.now());
@@ -42,6 +43,9 @@ final class CloneCoordinator {
         } catch (Exception error) {
             project.setCloneProgress(null);
             project.setStatus(ProjectModel.STATUS_CLONING_ERROR);
+            if (error instanceof SafRecoveryException) {
+                project.setSyncFailureCategory(SyncFailureCategory.SAF_RECOVERY);
+            }
             if (error instanceof OAuthSession.Reconnect || error instanceof OAuthClient.RepositoryDenied) {
                 project.setCloneFailureCategory(CloneFailureCategory.AUTHENTICATION);
             }

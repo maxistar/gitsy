@@ -70,9 +70,11 @@ def notes(value: Version, cfg: dict) -> dict[str, Path]:
     return {locale: root / locale / "changelogs" / f"{value.code}.txt" for locale in cfg["requiredLocales"]}
 
 
-def validate_notes(value: Version, cfg: dict) -> None:
+def validate_notes(value: Version, cfg: dict, *, historical_tag: bool = False) -> None:
     failures = []
     for locale, path in notes(value, cfg).items():
+        if historical_tag and locale == "de-DE" and value.code < cfg.get("germanNotesRequiredFromVersionCode", 0) and not path.exists():
+            continue
         content = path.read_text(encoding="utf-8").strip() if path.is_file() else ""
         if not content:
             failures.append(f"missing or empty {path.relative_to(ROOT)}")
@@ -104,7 +106,10 @@ def validate_history(value: Version, cfg: dict, *, allow_tag: bool) -> None:
     tag = f'{cfg["tagPrefix"]}{value.name}'
     if ref_exists(f"refs/tags/{tag}") and not allow_tag:
         raise ReleaseError(f"tag already exists: {tag}")
-    previous = historical_versions(cfg, tag if allow_tag else None)
+    # An existing immutable tag can be recovered after later releases exist.
+    if allow_tag and ref_exists(f"refs/tags/{tag}"):
+        return
+    previous = historical_versions(cfg, None)
     if previous and value.code <= max(item.code for item in previous):
         raise ReleaseError("versionCode must be greater than every prior release tag")
 
@@ -137,7 +142,7 @@ def validate_tag(tag: str, cfg: dict) -> dict:
     if tag != f'{cfg["tagPrefix"]}{value.name}':
         raise ReleaseError(f"tag {tag} does not match version {value.name}")
     validate_history(value, cfg, allow_tag=True)
-    validate_notes(value, cfg)
+    validate_notes(value, cfg, historical_tag=True)
     return metadata(value)
 
 

@@ -57,6 +57,37 @@ public class WidgetSyncSafTest {
                 Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
     }
 
+    @Test public void unresolvedWriteStopsBeforeGitAndPersistsReview() throws Exception {
+        ProjectModel project = new ProjectModel(origin.toURI().toString(), "", "", treeUri.toString());
+        project.folderName = PROJECT_ID;
+        project.setStatus(ProjectModel.STATUS_READY);
+        FileStorageService storage = new FileStorageService();
+        storage.copyToSaf(context, PROJECT_ID, treeUri);
+        File file = new File(context.getFilesDir(), PROJECT_ID + "/note.md");
+        write(file, "new note");
+        android.os.Bundle settings = new android.os.Bundle();
+        settings.putInt("interruptAfter", 3);
+        context.getContentResolver().call(treeUri, "testSetFailures", null, settings);
+        try {
+            storage.copyToSaf(context, PROJECT_ID, treeUri);
+            fail("Expected provider interruption");
+        } catch (java.io.IOException expected) {
+            assertTrue(SafExportJournal.pending(context, PROJECT_ID));
+        } finally {
+            context.getContentResolver().call(treeUri, "testSetFailures", null, new android.os.Bundle());
+        }
+        ProjectRepository.getInstance().addProject(context, project);
+        assertEquals(WidgetSyncState.Status.ATTENTION, runWidget(project).status);
+        assertEquals(ProjectModel.STATUS_SYNC_ERROR, project.getStatus());
+        assertEquals(SyncFailureCategory.SAF_RECOVERY, project.getSyncFailureCategory());
+        assertFalse(new ScheduledProjectEligibility().isEligible(project));
+        assertEquals(0, project.getLastSync());
+        try (Git remote = Git.open(origin)) {
+            assertEquals(1, count(remote.log().call()));
+        }
+        assertTrue(SafExportJournal.pending(context, PROJECT_ID));
+    }
+
     @Test public void persistedSafProjectSynchronizesInWidgetAndReturnsSuccess()
             throws Exception {
         DocumentFile root = DocumentFile.fromTreeUri(context, treeUri);

@@ -42,6 +42,7 @@
                 <data android:scheme="https" android:host="gitsy.de" android:path="/oauth/gitlab/callback" />
             </intent-filter>
         </activity>
+        <activity android:name=".SafRecoveryActivity" android:exported="false" />
         <activity android:name=".SettingsActivity" />
         <activity android:name=".WidgetSyncDetailsActivity" android:exported="false" />
         <service android:name=".WidgetSyncService" android:exported="false" android:foregroundServiceType="dataSync" />

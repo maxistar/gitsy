@@ -1,0 +1,9 @@
+<resources>
+    <string name="saf_review">Проверить файл</string>
+    <string name="saf_review_needed">Синхронизация приостановлена. Проверьте незавершённую запись файла.</string>
+    <string name="saf_review_details">Запись файла «%1$s» прервалась. В папке может быть часть файла или ваша правка. Выберите версию, которую хотите оставить, затем сохраните вторую копию вне проекта. При отмене обе версии сохранятся.</string>
+    <string name="saf_keep_git">Оставить версию Git</string>
+    <string name="saf_keep_folder">Оставить версию из папки</string>
+    <string name="saf_review_retry">Запустите синхронизацию ещё раз, чтобы завершить восстановление.</string>
+    <string name="saf_review_blocked">Восстановление приостановлено. Проверьте исходную папку, доступ и свободное место. Затем повторите попытку.</string>
+</resources>

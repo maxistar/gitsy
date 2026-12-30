@@ -1,0 +1,5 @@
+RELEASE NOTES (0.2.7)
+
+- Verbinde GitHub.com und GitLab.com über OAuth: Melde dich an und wähle ein Repository aus, ohne Token oder Schlüssel manuell einzurichten.
+- Dateien werden zuverlässiger kopiert: Lese- und Schreibfehler gelten nicht mehr als erfolgreiche Synchronisierung.
+- Symbole und Animationen für die Synchronisierung in den Widgets wurden aktualisiert.

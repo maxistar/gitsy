@@ -138,7 +138,9 @@ public class StartupSyncPromptTest {
         try {
             org.junit.Assert.assertTrue(executing.await(5, TimeUnit.SECONDS));
             try (ActivityScenario<MainActivity> ignored = ActivityScenario.launch(MainActivity.class)) {
-                onView(withText(R.string.application_was_stopped)).inRoot(isDialog()).check(doesNotExist());
+                // No dialog root exists on success. Restricting this lookup to isDialog()
+                // makes Espresso wait for the very window that must be absent.
+                onView(withText(R.string.application_was_stopped)).check(doesNotExist());
                 assertEquals(ProjectModel.STATUS_SYNC_IN_PROGRESS,
                         ProjectRepository.getInstance().findProject(active.getFolderName()).getStatus());
             }

@@ -24,6 +24,11 @@ final class ProjectCloneRunner {
         });
         return new CloneCoordinator(current -> {
             progress.run();
+            // The promoted work tree is the source of a pending export. Never replace
+            // it with a new clone while the export phase below reconciles the previous attempt.
+            if (SafExportJournal.pending(context, current.getFolderName())) {
+                return;
+            }
             tracker.beginClone();
             git.cloneRepository(context, current, tracker);
         }, current -> {

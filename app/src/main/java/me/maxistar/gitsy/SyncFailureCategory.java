@@ -8,6 +8,7 @@ public enum SyncFailureCategory {
     SSH_ATTENTION("ssh_attention", true),
     FOLDER_ACCESS("folder_access", true),
     STORAGE("storage", true),
+    SAF_RECOVERY("saf_recovery", true),
     UNKNOWN("unknown", true);
 
     private final String serializedValue;

@@ -3,6 +3,8 @@ package me.maxistar.gitsy;
 import java.util.TreeMap;
 
 public class FileInfoEntry {
+    String contentDigest;
+    boolean importOnRetry;
 
     public static final int NODE_FILE = 0;
 

@@ -123,7 +123,9 @@ public class ProjectService extends Service {
             new Handler(Looper.getMainLooper()).post(new Runnable() {
                 @Override
                 public void run() {
-                    Toast.makeText(getApplicationContext(), "Error: " + error.getMessage(), Toast.LENGTH_LONG).show();
+                    int message = error instanceof SafRecoveryException
+                            ? R.string.saf_review_needed : R.string.scheduled_sync_failure_attention;
+                    Toast.makeText(getApplicationContext(), message, Toast.LENGTH_LONG).show();
                 }
             });
         }
@@ -141,7 +143,8 @@ public class ProjectService extends Service {
             new Handler(Looper.getMainLooper()).post(new Runnable() {
                 @Override
                 public void run() {
-                    int message = e instanceof HttpsCloneException
+                    int message = e instanceof SafRecoveryException ? R.string.saf_review_needed
+                            : e instanceof HttpsCloneException
                             && ((HttpsCloneException) e).getCategory()
                             == CloneFailureCategory.AUTHENTICATION
                             ? R.string.https_clone_authentication_error

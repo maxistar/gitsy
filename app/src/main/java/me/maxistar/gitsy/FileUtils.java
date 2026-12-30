@@ -24,14 +24,14 @@ public class FileUtils {
 
     public static final String TAG = "GitSyDebug";
 
-    public static List<SAFFileInfo> listFilesInFolder(Context context, Uri folderUri) {
+    static final class IncompleteListingException extends IOException {
+        IncompleteListingException() { super("Document listing is not ready"); }
+    }
+
+    public static List<SAFFileInfo> listFilesInFolder(Context context, Uri folderUri) throws IOException {
         List<SAFFileInfo> fileInfos = new ArrayList<>();
 
         ContentResolver resolver = context.getContentResolver();
-        // String parentDocumentId = DocumentsContract.getTreeDocumentId(folderUri);
-        //DocumentFile file = DocumentFile.fromTreeUri(context, folderUri);
-        //Uri
-
         String folderDocumentId = DocumentsContract.getDocumentId(folderUri);
 
         // Construct the URI for the folder's children
@@ -58,7 +58,6 @@ public class FileUtils {
         )) {
             if (cursor != null) {
                 while (cursor.moveToNext()) {
-                    // Extract document details
                     String documentId = cursor.getString(
                             cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID));
                     String fileName = cursor.getString(
@@ -70,17 +69,12 @@ public class FileUtils {
                     String mimeType = cursor.getString(
                             cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_MIME_TYPE));
 
-                    // Determine file type
-                    int fileType;
+                    if (documentId == null || fileName == null || fileName.isEmpty()
+                            || fileName.contains("/") || fileName.equals(".") || fileName.equals("..")
+                            || mimeType == null) throw new IOException("Incomplete document row");
 
-                    if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mimeType)) {
-                        fileType = SAFFileInfo.TYPE_DIRECTORY; // Directory
-
-                    } else if (mimeType != null && mimeType.startsWith("application/") || mimeType.startsWith("text/")) {
-                        fileType = SAFFileInfo.TYPE_FILE; // File
-                    } else {
-                        fileType = SAFFileInfo.TYPE_OTHER; // Other
-                    }
+                    int fileType = DocumentsContract.Document.MIME_TYPE_DIR.equals(mimeType)
+                            ? SAFFileInfo.TYPE_DIRECTORY : SAFFileInfo.TYPE_FILE;
 
                     Uri documentUri = DocumentsContract.buildDocumentUriUsingTree(
                             folderUri,
@@ -88,15 +82,27 @@ public class FileUtils {
                     );
 
 
-                    // Build document URI
-
-
-                    // Add to list
                     fileInfos.add(new SAFFileInfo(fileName, modificationTime, size, documentUri, fileType));
                 }
+                if (fileInfos.size() != cursor.getCount()) throw new IOException("Short document listing");
+                android.os.Bundle extras = cursor.getExtras();
+                if (extras != null && (extras.getBoolean(DocumentsContract.EXTRA_LOADING)
+                        || extras.getString(DocumentsContract.EXTRA_ERROR) != null)) {
+                    throw new IncompleteListingException();
+                }
             } else {
-                throw new IllegalStateException("Document provider returned no result for " + folderUri);
+                // A missing authority is a folder access problem. A live provider
+                // returning a null cursor is a failed query, not evidence of revocation.
+                try (android.content.ContentProviderClient client =
+                             resolver.acquireUnstableContentProviderClient(folderUri)) {
+                    if (client == null) throw new SafAccessException(null);
+                }
+                throw new IOException("Document provider returned no cursor");
             }
+        } catch (SecurityException denied) {
+            throw denied;
+        } catch (RuntimeException error) {
+            throw new IOException("Could not enumerate documents", error);
         }
 
         return fileInfos;

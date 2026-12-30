@@ -1,0 +1,9 @@
+<resources>
+    <string name="saf_review">Datei prüfen</string>
+    <string name="saf_review_needed">Synchronisierung pausiert. Unterbrochene Dateiübertragung prüfen.</string>
+    <string name="saf_review_details">Die Übertragung von „%1$s“ wurde unterbrochen. Die Datei im Ordner kann unvollständig oder bearbeitet sein. Wählen Sie eine Version und speichern Sie die andere außerhalb des Projekts. Beim Abbrechen bleiben beide erhalten.</string>
+    <string name="saf_keep_git">Git-Version behalten</string>
+    <string name="saf_keep_folder">Ordnerversion behalten</string>
+    <string name="saf_review_retry">Synchronisierung erneut starten, um die Wiederherstellung abzuschließen.</string>
+    <string name="saf_review_blocked">Wiederherstellung pausiert. Prüfen Sie den ursprünglichen Ordner, den Zugriff und den freien Speicherplatz.</string>
+</resources>
