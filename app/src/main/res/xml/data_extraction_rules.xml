@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <data-extraction-rules>
     <cloud-backup>
-        <exclude domain="file" path="ssh-identity/" />
+        <!-- Git worktrees and project registries live under getFilesDir(); exclude this
+             domain because backup rules do not support matching dynamic project names. -->
+        <exclude domain="file" path="./" />
     </cloud-backup>
     <device-transfer>
-        <exclude domain="file" path="ssh-identity/" />
+        <exclude domain="file" path="./" />
     </device-transfer>
 </data-extraction-rules>

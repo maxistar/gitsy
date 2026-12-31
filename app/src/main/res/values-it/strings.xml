@@ -23,7 +23,6 @@
     <string name="update_project">Aggiorna progetto</string>
     <string name="delete_project_title">Elimina progetto</string>
     <string name="delete_project_message">Sei sicuro di voler eliminare questo progetto?</string>
-    <string name="terms_and_conditions">Termini e condizioni</string>
     <string name="visit_our_website_gitsy_de">Visita il nostro sito: gitsy.de</string>
     <string name="create_first_project">Clona il tuo primo progetto</string>
 
@@ -66,7 +65,7 @@
     <string name="settings_version_unknown">Sconosciuta</string>
     <string name="settings_website">Sito web</string>
     <string name="settings_documentation">Documentazione</string>
-    <string name="settings_terms">Termini e condizioni</string>
+    <string name="settings_privacy_policy">Informativa sulla privacy</string>
     <string name="settings_link_error">Nessuna applicazione può aprire questo collegamento.</string>
     <string name="authentication_https">HTTPS</string><string name="authentication_ssh_key">Chiave SSH</string><string name="ssh_port">Porta SSH</string>
     <string name="ssh_key_available">La chiave SSH globale è configurata</string><string name="ssh_key_unavailable">Configura prima la chiave SSH globale nelle Impostazioni</string>

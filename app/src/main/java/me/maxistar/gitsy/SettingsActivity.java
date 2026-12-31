@@ -213,8 +213,8 @@ public final class SettingsActivity extends AppCompatActivity {
                 view -> openExternalUrl(GitsyPublicLinks.WEBSITE));
         findViewById(R.id.settings_documentation_row).setOnClickListener(
                 view -> openExternalUrl(GitsyPublicLinks.DOCUMENTATION));
-        findViewById(R.id.settings_terms_row).setOnClickListener(
-                view -> openExternalUrl(GitsyPublicLinks.TERMS));
+        findViewById(R.id.settings_privacy_policy_row).setOnClickListener(
+                view -> openExternalUrl(GitsyPublicLinks.PRIVACY_POLICY));
         sshImport.setOnClickListener(view -> withSshRecoveryConfirmation(this::openSshKeyDocument));
         sshGenerate.setOnClickListener(view -> withSshRecoveryConfirmation(this::confirmSshKeyGeneration));
         sshShowPublic.setOnClickListener(view -> showPublicKey());

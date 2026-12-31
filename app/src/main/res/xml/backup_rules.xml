@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
-    <exclude domain="file" path="ssh-identity/" />
+    <!-- Git worktrees and project registries live under getFilesDir(); exclude this
+         domain because backup rules do not support matching dynamic project names. -->
+    <exclude domain="file" path="./" />
 </full-backup-content>

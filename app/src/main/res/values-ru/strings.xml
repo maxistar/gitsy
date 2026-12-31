@@ -23,7 +23,6 @@
     <string name="update_project">Обновить проект</string>
     <string name="delete_project_title">Удалить проект</string>
     <string name="delete_project_message">Вы уверены, что хотите удалить этот проект?</string>
-    <string name="terms_and_conditions">Условия использования</string>
     <string name="visit_our_website_gitsy_de">Посетите наш сайт: gitsy.de</string>
     <string name="create_first_project">Склонировать первый проект</string>
 
@@ -68,7 +67,7 @@
     <string name="settings_version_unknown">Неизвестна</string>
     <string name="settings_website">Веб-сайт</string>
     <string name="settings_documentation">Документация</string>
-    <string name="settings_terms">Условия использования</string>
+    <string name="settings_privacy_policy">Политика конфиденциальности</string>
     <string name="settings_link_error">Нет приложения для открытия этой ссылки.</string>
     <string name="authentication_https">HTTPS</string><string name="authentication_ssh_key">SSH-ключ</string><string name="ssh_port">SSH-порт</string>
     <string name="ssh_key_available">Глобальный SSH-ключ настроен</string><string name="ssh_key_unavailable">Сначала настройте глобальный SSH-ключ в Настройках</string>

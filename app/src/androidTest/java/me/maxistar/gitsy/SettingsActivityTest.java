@@ -95,7 +95,7 @@ public class SettingsActivityTest {
             onView(withId(R.id.settings_about_version)).perform(scrollTo()).check(matches(isDisplayed()));
             onView(withId(R.id.settings_website_row)).perform(scrollTo()).check(matches(isDisplayed()));
             onView(withId(R.id.settings_documentation_row)).perform(scrollTo()).check(matches(isDisplayed()));
-            onView(withId(R.id.settings_terms_row)).perform(scrollTo()).check(matches(isDisplayed()));
+            onView(withId(R.id.settings_privacy_policy_row)).perform(scrollTo()).check(matches(isDisplayed()));
         }
     }
 
